@@ -297,6 +297,19 @@ const FREE_SPOT = () => {
     // the same level always hides the same critters in the same spots
     await page.click('#leRetry'); await page.waitForSelector('#readyBtn:visible'); await page.click('#readyBtn'); await page.waitForTimeout(200);
     assert.deepStrictEqual((await page.evaluate(() => __blend.critters())).map(c => [c.sp, c.x, c.y]), fcs.map(c => [c.sp, c.x, c.y]), 'fixed levels');
+    // Compare: hold to see the clean scene (Easy has 3 uses, up to 3 s each)
+    assert.strictEqual(await page.evaluate(() => __blend.compareLeft), 3);
+    const pxAt = () => page.evaluate(c => __blend.frameSum(c.x, c.y, 24, 24), fcs[0]);
+    const withCritter = await pxAt();
+    const cb = await page.locator('#cmpBtn').boundingBox();
+    await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await page.mouse.down(); await page.waitForTimeout(120);
+    assert.ok(await page.evaluate(() => __blend.comparing()) && await page.isVisible('#cmpBadge'), 'holding Compare shows the clean scene');
+    assert.notStrictEqual(await pxAt(), withCritter, 'critters are not drawn while comparing');
+    await page.evaluate(() => __blend.skip(3100)); await page.waitForTimeout(120);
+    assert.ok(!(await page.evaluate(() => __blend.comparing())), 'a compare lasts at most 3 s');
+    await page.mouse.up();
+    assert.strictEqual(await page.evaluate(() => __blend.compareLeft), 2, 'one compare used');
+    assert.strictEqual(await pxAt(), withCritter, 'critters are back');
     await page.evaluate(() => __blend.skip(21000)); await page.waitForTimeout(100);
     assert.ok(!(await page.isDisabled('#hintBtn')), 'hint recharged after 20 s');
     await page.click('#hintBtn');
@@ -334,7 +347,7 @@ const FREE_SPOT = () => {
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
-    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, fixed layout, hint recharges, timeout = 0 stars, Easy 2 opens');
+    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, fixed layout, hint recharges, compare (hold, 3 uses, 3 s), timeout = 0 stars, Easy 2 opens');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {

@@ -71,7 +71,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 - **Bot:**
   - `botHide(owner, count, cfgOrLevel, rng)` gives each critter its own zone across the width. It tries sizes × poses × spots, paints each idea (photo / smart), scores it with `hidOf`, and picks from the `pick` share.
   - It then hill-climbs `refine` times: it nudges position, rotation or flip and keeps any change that scores higher.
-  - Measured hiddenness: Vs Bot Easy ~0.78, Normal ~0.96, Hard ~0.98. Find Easy 0.80, Medium 0.87, Hard 0.96 (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
+  - Measured hiddenness: Vs Bot Easy ~0.78, Normal ~0.96, Hard ~0.98. Find Easy 0.70, Medium 0.87, Hard 0.96 (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
   - `planBotSeek` turns hiddenness into find times and misses.
 - **Game clock:** `clock` (ms). `__blend.skip(ms)` is for tests only.
 - **Storage:** settings in `localStorage['blendIn.v5']` and progress in `blendIn.progress`, both inside try/catch.

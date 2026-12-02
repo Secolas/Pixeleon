@@ -16,7 +16,7 @@ The critters are already hidden and painted by the AI inside **one big, cluttere
 
 | Set | Levels | Scenes | Critters | Time | Shots | How well hidden |
 |---|---|---|---|---|---|---|
-| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted with the scene's colours (avg 0.80) |
+| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted with the scene's colours (avg 0.70) |
 | Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | smaller sizes, better spots (avg 0.87) |
 | Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | the AI's best spots and shading (avg 0.96) |
 

@@ -137,6 +137,7 @@
   .result .big { font-size:20px; font-weight:800; margin-bottom:4px; }
   .result .line { display:flex; justify-content:space-between; gap:8px; color:var(--muted); }
   .result .line b { color:var(--fg); }
+  .cmpbadge { position:absolute; top:8px; left:50%; transform:translateX(-50%); z-index:4; background:var(--fg); color:#fff; font-size:13px; font-weight:700; padding:4px 10px; border-radius:6px; pointer-events:none; }
   .hidden { display:none !important; }
   input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 </style>
@@ -230,6 +231,7 @@
       <div class="roomgrid" id="roomGrid"></div>
     </div>
     <canvas id="cv" class="hidden" width="192" height="256"></canvas>
+    <div class="cmpbadge hidden" id="cmpBadge">Clean scene</div>
     <canvas id="zoom" class="hidden" width="40" height="40"></canvas>
     <div class="botcursor" id="botCursor"></div>
   </div>
@@ -261,6 +263,7 @@
     <div class="row" id="seekTools">
       <button class="btn secondary small" id="zoomBtn">Zoom in</button>
       <button class="btn secondary small hidden" id="hintBtn">Hint</button>
+      <button class="btn secondary small hidden" id="cmpBtn">Compare</button>
     </div>
     <div class="hint" id="seekHint" style="text-align:center;margin:6px 0 0">Look for faint edges and shadows. Drag to look around when zoomed.</div>
     <div class="result hidden" id="result"></div>
@@ -292,6 +295,7 @@ const DETAIL = {
   photo:  { w: 384, k: 4, colors: 64, F: 2, label: 'Photo',  hint: 'Keeps most of the detail. More colours to match.' },
 };
 const HINT_MS = 20000; // Find mode: the hint recharges like in hidden-object games
+const COMPARE_USES = [3, 2, 1], COMPARE_MS = 3000; // Find mode: hold Compare to see the scene without critters (Easy/Medium/Hard uses)
 const SEEK_MS = 30000, LAPS_OPTS = [1, 2], REVEAL_MS = 2600, HIT_PAD = 2, EXTRA_SHOTS = 3;
 const SIZES = [['S', 0.5], ['M', 1], ['L', 1.5]];
 const WHITE = { o: [205, 209, 214], b: [250, 250, 250], e: [150, 156, 164] }; // the blank "marble" critter
@@ -350,7 +354,7 @@ const roomLabel = (room, tint) => ROOMS[room] + (TINTS[tint] ? ' ' + TINTS[tint]
 const SCENES = { house: { img: 'scene_house', name: 'House' }, backyard: { img: 'scene_backyard', name: 'Backyard' }, beach: { img: 'scene_beach', name: 'Beach' } };
 const FIND_SETS = [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
 const FIND_AI = { // how the AI hides the critters in each set; none of them is obvious
-  easy:   { sizes: [1],      tries: 50,  pick: [0, 0.08],  paint: 'photo', refine: 28 },
+  easy:   { sizes: [1],      tries: 30,  pick: [0.25, 0.55], paint: 'photo', refine: 2 },
   medium: { sizes: [0.5, 1], tries: 60,  pick: [0, 0.06],  paint: 'photo', refine: 24 },
   hard:   { sizes: [0.5],    tries: 250, pick: [0, 0.004], paint: 'smart', refine: 200 },
 };
@@ -1113,7 +1117,8 @@ function updateTargets() { document.querySelectorAll('#targets .tg').forEach((d,
 function startSeek(botSeeks) {
   mode = botSeeks ? 'botSeek' : 'seek'; audio();
   round.z = 1; round.zx = 0; round.zy = 0; round.misses = 0; round.hints = 0; round.hintAt = clock + HINT_MS;
-  $('hintBtn').classList.toggle('hidden', game.kind !== 'find');
+  round.compares = 0; round.cmpUntil = 0; round.cmpLeft = game.kind === 'find' ? COMPARE_USES[FIND[game.fi].set] : 0;
+  $('hintBtn').classList.toggle('hidden', game.kind !== 'find'); $('cmpBtn').classList.toggle('hidden', game.kind !== 'find');
   $('seekHint').textContent = game.kind === 'find' ? HAZARDS[FIND[game.fi].scene].name + ': ' + HAZARDS[FIND[game.fi].scene].info : 'Look for faint edges and shadows. Drag to look around when zoomed.';
   $('seekTools').classList.toggle('hidden', botSeeks); $('seekHint').classList.toggle('hidden', botSeeks);
   round.seekStart = clock; round.seekMs = round.seekMs || SEEK_MS; round.shots = round.critters.length + (round.extraShots !== undefined ? round.extraShots : EXTRA_SHOTS); round.lastTickSec = 99; round.endLeft = undefined; round.res = null;
@@ -1158,8 +1163,19 @@ function updateSeekUI() {
   $('t2').textContent = 'Found ' + foundCount() + ' of ' + round.critters.length + ' · ' + round.shots + (round.shots === 1 ? ' shot' : ' shots') + ' · ' + (left / 1000).toFixed(1) + ' s';
   $('timerFill').style.width = (left / (round.seekMs || SEEK_MS) * 100) + '%';
   $('timer').classList.toggle('low', left <= 5000);
-  if (game.kind === 'find') { const w = Math.max(0, round.hintAt - clock); $('hintBtn').textContent = w > 0 ? 'Hint ' + Math.ceil(w / 1000) + ' s' : 'Hint'; $('hintBtn').disabled = w > 0 || mode !== 'seek'; }
+  if (game.kind === 'find') {
+    const w = Math.max(0, round.hintAt - clock); $('hintBtn').textContent = w > 0 ? 'Hint ' + Math.ceil(w / 1000) + ' s' : 'Hint'; $('hintBtn').disabled = w > 0 || mode !== 'seek';
+    const on = comparing(); $('cmpBtn').textContent = on ? 'Comparing' : 'Compare ' + round.cmpLeft; $('cmpBtn').disabled = !on && (round.cmpLeft <= 0 || mode !== 'seek');
+    $('cmpBtn').classList.toggle('on', on); $('cmpBadge').classList.toggle('hidden', !on);
+  }
 }
+// Compare: while held (up to COMPARE_MS), the scene is drawn without the critters so you can spot what changed.
+const comparing = () => !!round && mode === 'seek' && game.kind === 'find' && clock < (round.cmpUntil || 0);
+$('cmpBtn').addEventListener('pointerdown', e => {
+  e.preventDefault(); if (mode !== 'seek' || game.kind !== 'find' || comparing() || round.cmpLeft <= 0) return;
+  round.cmpLeft--; round.compares++; round.cmpUntil = clock + COMPARE_MS; sfx.pick(); updateSeekUI();
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(t => $('cmpBtn').addEventListener(t, () => { if (round && comparing()) { round.cmpUntil = 0; updateSeekUI(); } }));
 // A hint circles the area around one critter you haven't found (not the exact spot), and pans there.
 $('hintBtn').addEventListener('click', () => {
   if (mode !== 'seek' || game.kind !== 'find' || clock < round.hintAt) return;
@@ -1221,7 +1237,7 @@ function showResult() {
   if (game.kind === 'find') {
     const r = round.res;
     $('result').innerHTML = '<div class="big">' + (r.found === r.total ? 'You found all ' + r.total + '!' : 'You found ' + r.found + ' of ' + r.total) + '</div>' +
-      '<div class="line"><span>Time left</span><b>' + (round.endLeft / 1000).toFixed(1) + ' s</b></div><div class="line"><span>Missed shots</span><b>' + (round.misses || 0) + '</b></div><div class="line"><span>Hints used</span><b>' + (round.hints || 0) + '</b></div>';
+      '<div class="line"><span>Time left</span><b>' + (round.endLeft / 1000).toFixed(1) + ' s</b></div><div class="line"><span>Missed shots</span><b>' + (round.misses || 0) + '</b></div><div class="line"><span>Hints used</span><b>' + (round.hints || 0) + '</b></div><div class="line"><span>Compares used</span><b>' + (round.compares || 0) + '</b></div>';
     $('result').classList.remove('hidden'); $('nextBtn').classList.remove('hidden'); $('nextBtn').textContent = 'See stars';
     return;
   }
@@ -1240,7 +1256,7 @@ $('nextBtn').addEventListener('click', () => {
 });
 function toFinal() {
   if (game.kind === 'level') return levelEnd();
-  if (game.kind === 'find') { game.misses = round.misses; game.hints = round.hints; return findEnd(); }
+  if (game.kind === 'find') { game.misses = round.misses; game.hints = round.hints; game.compares = round.compares; return findEnd(); }
   mode = 'final'; round = null;
   const best = Math.max(...game.players.map(p => p.score)), w = game.players.filter(p => p.score === best);
   $('winner').textContent = w.length === 1 ? w[0].name + ' wins!' : 'Tie: ' + w.map(p => p.name).join(' & ');
@@ -1352,11 +1368,11 @@ function findIntro() {
   $('passLead').textContent = 'Somewhere in the';
   $('passName').textContent = sceneLabel(F.scene, F.tint);
   $('passRole').textContent = F.n + ' critters hidden';
-  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Hints recharge every 20 s. Find them all with no misses and no hints for 3 stars.';
+  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Hints recharge every 20 s. Hold Compare to see the scene without critters (' + COMPARE_USES[F.set] + (COMPARE_USES[F.set] === 1 ? ' use' : ' uses') + '). Find them all with no misses, hints or compares for 3 stars.';
   $('passScores').closest('.card').classList.add('hidden');
   show('pass');
 }
-function findStars() { const r = game.results[0], need = Math.ceil(r.total * 0.6); return r.found === r.total ? (game.misses || game.hints ? 2 : 3) : r.found >= need ? 1 : 0; }
+function findStars() { const r = game.results[0], need = Math.ceil(r.total * 0.6); return r.found === r.total ? (game.misses || game.hints || game.compares ? 2 : 3) : r.found >= need ? 1 : 0; }
 function findEnd() {
   mode = 'levelEnd';
   const i = game.fi, F = FIND[i], r = game.results[0], stars = findStars(), before = progress.find[i];
@@ -1394,6 +1410,7 @@ function render(now) {
   round.critters.forEach((c, i) => {
     const dragging = round.drag && round.drag.i === i && round.drag.over;
     if (!c.placed && !dragging) return;
+    if (comparing()) return; // Compare: the clean scene
     if (mode === 'hide' && c.owner !== cur()) return; // other hiders' critters stay secret
     drawCritter(frameBuf, c);
   });
@@ -1505,6 +1522,9 @@ window.__blend = {
   result() { return round ? round.res || null : null; },
   hiddenness() { return round && round.img ? hiddenness() : []; },
   hazard() { return hazardState(clock); },
+  comparing() { return comparing(); },
+  frameSum(x, y, w, h) { let t = 0; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const o = (j * round.img.w + i) * 4; t += frameBuf[o] + frameBuf[o + 1] + frameBuf[o + 2]; } return t; }, // scene + critters, before hazards and effects
+  get compareLeft() { return round ? round.cmpLeft : 0; },
   skip(ms) { testClock.skip += ms; }, // test-only: fast-forward the game clock
   get progress() { return JSON.parse(JSON.stringify(progress)); },
   unlocked() { return [...unlockedCritters()].sort((a, b) => a - b); },
