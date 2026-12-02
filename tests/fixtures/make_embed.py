@@ -1,6 +1,6 @@
 # Rebuild the window.BLEND_ROOMS line in index.html from the fixture images: python3 tests/fixtures/make_embed.py
-import base64, json, re
-p='/home/claude/blend-in/index.html'; f='/home/claude/blend-in/tests/fixtures/'
+import base64, json, os
+f=os.path.dirname(os.path.abspath(__file__))+'/'; p=os.path.normpath(f+'../../index.html')
 rooms=[('living','Living room'),('kitchen','Kitchen'),('garden','Garden'),('bedroom','Bedroom'),('library','Library'),('beach','Beach'),
        ('scene_house','House'),('scene_backyard','Backyard'),('scene_beach','Beach')]
 ext=lambda i: '.png' if i.startswith('scene_') else '.jpg'
