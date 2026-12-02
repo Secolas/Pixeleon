@@ -34,7 +34,8 @@ All three are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`), emb
 
 - **Every level is fixed:** the same critters always sit in the same spots, so you can replay a level and share tips.
 - **Hint:** it recharges every 20 s and circles the area around one critter, not its exact spot.
-- **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses and no hints.
+- **Compare:** hold it to see the scene without the critters, up to 3 s at a time. Easy has 3 uses, Medium 2, Hard 1.
+- **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares.
 - **Unlocks:** any star opens the next level. The last level of a set opens the next set. Your best stars are kept.
 
 ## Levels (vs the bot)

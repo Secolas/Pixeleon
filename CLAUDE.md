@@ -46,7 +46,8 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
   - `FIND` = 15 entries `{set, scene, tint, n, sec, extra, seed}`. `FIND_SETS` are Easy/Medium/Hard, and `FIND_AI[set]` is the hiding config.
   - `startFind(i)` pixelates the scene with `SCENE_DETAIL` (1024×384, k 3, 64 colours, F 1, so the pixel art stays crisp; the detail key is 'scene'), then `botHide(-1, n, FIND_AI, seeded(seed))`. It's deterministic: the same level gives the same layout.
   - `findOpen(i)` = i is 0 or the previous level has stars. `progress.find[15]`.
-  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses and no hints.
+  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses, no hints and no compares.
+  - Compare: `COMPARE_USES` [3, 2, 1] per set, `COMPARE_MS` 3 s per hold. While `comparing()`, `render` skips the critters (`#cmpBadge` shows). `__blend.comparing()`, `compareLeft`, `frameSum()`.
   - Hazards (`HAZARDS`, `hazardState(now)`, `drawHazard(now)`), only while seeking, keyed by `F.scene`, strength `HAZARD_POWER[set]` (0.6/0.8/1). They're drawn over the frame, below the found outlines, and never block taps:
     - beach: a navy overlay that grows with elapsed time (up to 0.85 × power).
     - house: a near-black overlay every `HOUSE_CYCLE` 5 s, lasting (600 + 700 × power) ms × (1 + elapsed share), with a short flicker.
@@ -82,4 +83,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 `#menuBtn` is fixed top right on every screen except setup. One tap on final/levels/levelEnd, and two taps (within 2.5 s) mid-game. `goMenu()` resets the game.
 
 ## Style
-Neutral light grey, a dark primary button and one blue accent (`--accent`). Stars use a gold `#e0a100`.
+Pixel-art theme with few colours: warm paper background (`--bg`, `--card`, `--soft`), dark ink (`--ink`) for text, frames and the main buttons, one chameleon-green accent (`--accent`), and gold stars (`--gold`).
+- Font: Jersey 10 (SIL OFL 1.1), embedded as base64 woff2 in the `<style>`; `font-synthesis:none`, so there's no faux bold.
+- Pixel frames: `--frame` is a 4-sided box-shadow with notched corners (no border-radius anywhere). `--raise` adds a bottom ledge for pressable things (`.btn`, `.lv`), which drop on `:active`.
+- The home banner `tests/fixtures/hero.png` (PixelLab, 180×64) is inlined as a data URI in `#hero` and shown at about 2× with `image-rendering:pixelated`.
