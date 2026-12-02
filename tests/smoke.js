@@ -114,7 +114,7 @@ const FREE_SPOT = () => {
     assert.strictEqual(await page.evaluate(() => __blend.view), 'paint', 'dropping a critter opens the paint view');
     let c = (await page.evaluate(() => __blend.critters()))[0];
     const W = await page.evaluate(() => __blend.white), SP = await page.evaluate(() => __blend.species);
-    assert.ok(c.paint.every((p, i) => p.join() === W[SP[c.sp].px[i].role].join()), 'critter starts pure white');
+    assert.ok(c.paint.every((p, i) => p.join() === W[SP[c.sp].px[i].tone].join()), 'critter starts pure white');
     const im = await page.evaluate(() => { const i = __blend.image(); return { w: i.w, k: i.k, data: i.data, palette: i.palette }; });
     assert.strictEqual(im.w, 192);
     const px = (X, Y) => { const o = (Y * im.w + X) * 4; return [im.data[o], im.data[o + 1], im.data[o + 2]]; };
@@ -136,7 +136,7 @@ const FREE_SPOT = () => {
     assert.deepStrictEqual(c.paint[eyeIdx], im.palette[1], 'brush painted one pixel');
     await page.click('#tools [data-tool=erase]'); await clickZoom(page, pos[0], pos[1]);
     c = (await page.evaluate(() => __blend.critters()))[0];
-    assert.deepStrictEqual(c.paint[eyeIdx], W.e, 'eraser restored white');
+    assert.deepStrictEqual(c.paint[eyeIdx], W[SP[c.sp].px[eyeIdx].tone], 'eraser restored white');
     await page.locator('#swatches .sw').nth(2).click(); await page.click('#tools [data-tool=big]');
     pos = spritePixelPos(c, SP[c.sp], bodyIdx + 14); await clickZoom(page, pos[0], pos[1]);
     c = (await page.evaluate(() => __blend.critters()))[0];

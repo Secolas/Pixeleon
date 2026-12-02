@@ -3,7 +3,7 @@
 Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the test hook `window.__blend` keep the old name on purpose, so saved progress isn't lost.
 
 ## Files
-- `index.html`: the whole game. The first `<script>` holds `window.BLEND_ROOMS = [{id, name, src}]`: the 6 built-in rooms as base64 JPEGs, plus 3 wide Find scenes (`scene_house`, `scene_backyard`, `scene_beach`) as base64 PNGs (one very long line, so don't edit it by hand; regenerate it instead). The second `<script>` is the game. There are no frameworks and no external requests.
+- `index.html`: the whole game. The first `<script>` holds `window.BLEND_ROOMS = [{id, name, src}]`: the 6 built-in rooms as base64 PNGs, plus 3 wide Find scenes (`scene_house`, `scene_backyard`, `scene_beach`) as base64 PNGs (one very long line, so don't edit it by hand; regenerate it instead). The second `<script>` is the game. There are no frameworks and no external requests.
 - `tests/smoke.js`: Playwright smoke test at 390x844. It uses `__blend.skip(ms)` to fast-forward timers. It covers:
   - **Removed features stay gone:** no file inputs, camera or selfie UI.
   - **Party (3 players):** room picker. Locked critters can't be dragged. BEN uses every paint tool and pose, and each result is asserted, including the mixed eyedropper. Every critter pixel is checked against paint × shading. CY can't see BEN's critters and times out.
@@ -26,9 +26,9 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
   - **Always:** no page errors and no external requests.
 - `tests/bench_find.js`: the Find hiding benchmark. It loads all 15 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
 - `tests/screenshots.js`: writes `tests/shots/`.
-- `tests/fixtures/`: the room JPEGs (`living`, `kitchen`, `garden`, `bedroom`, `library`, `beach`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_rooms.py` / `make_living_room.py` make the rooms. `make_scenes_pixellab.py` makes the Find scenes with the PixelLab API: a 768×288 Pro image at native pixel scale, centred on 1024×384, then the border outpainted in overlapping 200×200 `/inpaint` windows with the core's palette (about 37 generations per scene). `make_scenes.py` is the old code-drawn version, kept as an offline fallback. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
+- `tests/fixtures/`: the rooms `living`, `kitchen`, `garden`, `bedroom`, `library`, `beach` (`.png`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_rooms_pixellab.py` makes the rooms with PixelLab: a 192×256 Pixen image each (exactly Normal detail, so 1 generated pixel = 1 game pixel), saved 2× as 384×512 (1 generation per room). `make_rooms.py` / `make_living_room.py` are the old code-drawn JPEG rooms, kept as an offline fallback (`make_embed.py` uses a `.png` when there is one, else the `.jpg`). `make_scenes_pixellab.py` makes the Find scenes with the PixelLab API: a 768×288 Pro image at native pixel scale, centred on 1024×384, then the border outpainted in overlapping 200×200 `/inpaint` windows with the core's palette (about 37 generations per scene). `make_scenes.py` is the old code-drawn version, kept as an offline fallback. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
 
-To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes_pixellab.py /tmp/sc [house|backyard|beach]`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
+To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes_pixellab.py /tmp/sc [house|backyard|beach]`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
 
 ## Rules (keep in sync with README)
 - **Critters:** `SPECIES` has 10 playable ones (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl) = `PLAY_SPECIES`, then 18 `hd: true` 32×32 sprites (the same 10 plus spider, hamster, hedgehog, crab, starfish, seagull, turtle, octopus) = `HD_SPECIES`, used only by Find.
@@ -40,7 +40,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
   - Finding one in Find catches it for good: `progress.caught` (names). `seekTap` floats "Caught! X is yours", `findEnd` shows the new catches and the count.
   - `dexSprite(d, caught)` draws the tone map in `DEX_PAL[scene]`, or a dark silhouette. Shown in the home row (`#dexBtn` → the Pixeleons tab) and in the levels screen's 'dex' tab (`.dexcard`, `???` for uncaught).
   - Coverage: Easy catches 16 of 18 (fish and octopus first appear in Medium 1).
-  - They start as `WHITE` (o/b/e greys) and are static.
+  - They start as `WHITE[tone]` (shaded white porcelain, 4 greys) and are static; the eraser restores that. `NEUTRAL[tone]` colours the stickers (tray, team, rewards).
   - Each is `{sp, owner, x, y, s, rot 0-3, flip, paint[rgb per sprite pixel]}`. Sizes S/M/L = k × 0.5/1/1.5.
 - **Unlocks (the team):** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
 - **Levels:** `LEVELS` = 9 entries `{room, tint, bot, reward?}`. `TINTS` (day/night/sunset) multiply and add RGB before the palette step in `pixelate`.
