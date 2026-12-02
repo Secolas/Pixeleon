@@ -20,6 +20,7 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - A retry gives the same layout. The hint recharges after 20 s.
     - A timeout gives 0 stars, but the best stars are kept. Easy 2 then opens.
     - The Easy critters' hiddenness is ≥ 0.6.
+    - The 4 finds are caught, all from the backyard roster, with no repeats. The collection row and tab show 3 of 18 for a saved `caught`.
   - **Hazards:** the beach gets darker, the house lights go out just before 5 s and come back, and a backyard gust starts after 3 s.
   - **Always:** no page errors and no external requests.
 - `tests/bench_find.js`: the Find hiding benchmark. It loads all 15 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
@@ -29,13 +30,18 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
 To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes_pixellab.py /tmp/sc [house|backyard|beach]`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
 
 ## Rules (keep in sync with README)
-- **Critters:** `SPECIES` has 10 playable ones (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl) = `PLAY_SPECIES`, then the same 10 again as `hd: true` 32×32 sprites (10–19) = `HD_SPECIES`, used only by Find.
+- **Critters:** `SPECIES` has 10 playable ones (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl) = `PLAY_SPECIES`, then 18 `hd: true` 32×32 sprites (the same 10 plus spider, hamster, hedgehog, crab, starfish, seagull, turtle, octopus) = `HD_SPECIES`, used only by Find.
   - Their shapes are PixelLab 16×16 sprites (`tests/fixtures/critters/`, made by `make_critters_pixellab.py`) converted to `SPECIES_DEFS` rows: `o` outline/shade, `b` body, `e` eyes and dark lines, plus a `tone` map (0 outline, 1 shadow, 2 body, 3 highlight).
   - Find critters (`hd`): PixelLab 32×32 sprites (`critters/*32.png`) drawn at s = 1, one pixel per scene pixel, so they match the scenes' pixel art. The bot paints them with `paint: 'scene'` (`scenePaint`): colours from the spot under each pixel, styled by the tone map (outline pulled toward the darkest local colour). `ink` = how much of that styling shows, `flat` = flat fill vs the spot's texture. `hidOf` counts an hd critter as √(px/100) × s / k in size.
-  - Tray, collection and unlocks only use `PLAY_SPECIES`.
+  - Tray, team row and unlocks only use `PLAY_SPECIES`.
+- **Pixeleons (the collection):** players call the critters Pixeleons in all UI text (code names keep "critter").
+  - `DEX` = 18 entries `{no, scene, name, sp}`: 6 per Find map (backyard #1–6, beach #7–12, house #13–18). `rosterOf(scene)` is the bot's pool in `startFind` (`cfg.pool`), with no repeats until the roster runs out.
+  - Finding one in Find catches it for good: `progress.caught` (names). `seekTap` floats "Caught! X is yours", `findEnd` shows the new catches and the count.
+  - `dexSprite(d, caught)` draws the tone map in `DEX_PAL[scene]`, or a dark silhouette. Shown in the home row (`#dexBtn` → the Pixeleons tab) and in the levels screen's 'dex' tab (`.dexcard`, `???` for uncaught).
+  - Coverage: Easy catches 16 of 18 (fish and octopus first appear in Medium 1).
   - They start as `WHITE` (o/b/e greys) and are static.
   - Each is `{sp, owner, x, y, s, rot 0-3, flip, paint[rgb per sprite pixel]}`. Sizes S/M/L = k × 0.5/1/1.5.
-- **Unlocks:** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
+- **Unlocks (the team):** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
 - **Levels:** `LEVELS` = 9 entries `{room, tint, bot, reward?}`. `TINTS` (day/night/sunset) multiply and add RGB before the palette step in `pixelate`.
   - `levelOpen(i)` = i is 0 or the previous level has stars.
   - A level is a 2-round game, players [You, Bot]. Round 0: the bot hides and you seek. Round 1: you hide and the bot seeks.

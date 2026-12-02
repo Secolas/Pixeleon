@@ -22,6 +22,16 @@ The critters are already hidden and painted by the AI inside **one big, cluttere
 
 In Find the critters are 32 × 32 PixelLab sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The AI colours each one from the spot it hides on, with its own shading and outline in the scene's darkest local colour.
 
+### Pixeleons: catch them all
+
+The hidden critters are **Pixeleons**. Each map has its own 6, so there are 18 to collect:
+
+- **Backyard:** frog, snail, bird, bug, owl, hedgehog (#1–6)
+- **Beach:** fish, crab, starfish, seagull, turtle, octopus (#7–12)
+- **House:** cat, mouse, lizard, blob, spider, hamster (#13–18)
+
+Finding a Pixeleon in any Find level catches it for good, even if you don't pass the level. The home screen shows your collection (uncaught ones are silhouettes), and the **Pixeleons** tab lists each map's 6 with their numbers. Vs Bot and Party use your **team**: the 10 paintable Pixeleons you unlock by beating the bot.
+
 Scenes:
 - **House:** one open-plan home: a living room with sofa, bookshelves and posters, a dining table, then the kitchen with stove, hood and fridge.
 - **Backyard:** from the back door past the hose reel, gnome and shed, the veggie beds and wheelbarrow, to the sandbox, barbecue, patio and swing.

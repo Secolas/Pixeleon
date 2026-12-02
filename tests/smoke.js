@@ -221,7 +221,7 @@ const FREE_SPOT = () => {
     await page.waitForSelector('#levelEnd.on');
     assert.match(await page.textContent('#leTitle'), /beat the bot/);
     assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 3, '3 stars');
-    assert.match(await page.textContent('#leUnlockTitle'), /New critter: Cat!/);
+    assert.match(await page.textContent('#leUnlockTitle'), /New team member: Cat!/);
     assert.ok(await page.isVisible('#leNext'), 'next level button');
     let prog = await page.evaluate(() => ({ p: __blend.progress, u: __blend.unlocked() }));
     assert.strictEqual(prog.p.stars[0], 3);
@@ -265,7 +265,7 @@ const FREE_SPOT = () => {
     assert.strictEqual(await page.locator('.lv[data-find]').count(), 15, '3 sets x 5 Find levels');
     assert.ok(await page.isDisabled('.lv[data-find="1"]'), 'Easy 2 locked at first');
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible', { timeout: 20000 });
-    assert.match(await page.textContent('#passRole'), /4 critters hidden/);
+    assert.match(await page.textContent('#passRole'), /4 Pixeleons hidden/);
     await page.click('#readyBtn'); await page.waitForTimeout(300);
     const fim = await page.evaluate(() => __blend.image()), fcs = await page.evaluate(() => __blend.critters());
     assert.ok(fim.w > fim.h, 'the scene is wide');
@@ -294,6 +294,13 @@ const FREE_SPOT = () => {
     await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
     assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 3, 'all found, no misses, no hints = 3 stars');
     assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3);
+    // catching: the 4 Pixeleons found are caught for good, all from the backyard's own 6
+    const dex = await page.evaluate(() => __blend.dex), caught = (await page.evaluate(() => __blend.progress)).caught;
+    assert.strictEqual(dex.length, 18, '18 Pixeleons to collect');
+    assert.deepStrictEqual(caught.slice().sort(), fcs.map(c => dex.find(d => d.sp === c.sp).name).sort(), 'every find is caught');
+    assert.ok(fcs.every(c => dex.find(d => d.sp === c.sp).scene === 'backyard'), 'Easy 1 only hides backyard Pixeleons');
+    assert.strictEqual(new Set(fcs.map(c => c.sp)).size, 4, 'no repeats');
+    assert.match(await page.textContent('#leUnlockTitle'), /new Pixeleons/);
     // the same level always hides the same critters in the same spots
     await page.click('#leRetry'); await page.waitForSelector('#readyBtn:visible'); await page.click('#readyBtn'); await page.waitForTimeout(200);
     assert.deepStrictEqual((await page.evaluate(() => __blend.critters())).map(c => [c.sp, c.x, c.y]), fcs.map(c => [c.sp, c.x, c.y]), 'fixed levels');
@@ -343,11 +350,21 @@ const FREE_SPOT = () => {
     await page.evaluate(() => __blend.skip(4300)); await page.waitForTimeout(120);
     assert.ok((await page.evaluate(() => __blend.hazard())).gust > 0, 'backyard gust after 3 s');
 
+    // the collection: home row and the Pixeleons tab (caught = coloured, the rest are ??? silhouettes)
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(15).fill(0), caught: ['frog', 'crab', 'cat'] })));
+    await page.reload();
+    assert.match(await page.textContent('#dexLabel'), /3 of 18/);
+    await page.click('#dexBtn'); await page.waitForSelector('#levels.on');
+    assert.strictEqual(await page.locator('.dexcard').count(), 18);
+    assert.strictEqual(await page.locator('.dexcard .nm:not(:text("???"))').count(), 3, '3 caught, 15 still ???');
+    assert.match(await page.textContent('.dexcard[data-dex="8"] .nm'), /Crab/);
+
     assert.deepStrictEqual(errors, [], 'no page errors');
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
     console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, fixed layout, hint recharges, compare (hold, 3 uses, 3 s), timeout = 0 stars, Easy 2 opens');
+    console.log('      pixeleons: finds are caught (backyard roster, no repeats), collection row + tab 3 of 18');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {
