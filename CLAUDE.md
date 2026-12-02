@@ -3,12 +3,13 @@
 Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the test hook `window.__blend` keep the old name on purpose, so saved progress isn't lost.
 
 ## Files
-- `index.html`: the whole game. The first `<script>` holds `window.BLEND_ROOMS = [{id, name, src}]`: the 6 built-in rooms as base64 JPEGs, plus 3 wide Find scenes (`scene_house`, `scene_backyard`, `scene_beach`) as base64 PNGs (one very long line, so don't edit it by hand; regenerate it instead). The second `<script>` is the game. There are no frameworks and no external requests.
+- `index.html`: the whole game. The first `<script>` holds `window.BLEND_ROOMS = [{id, name, src}]`: the 6 built-in rooms as base64 PNGs, plus 3 wide Find scenes (`scene_house`, `scene_backyard`, `scene_beach`) as base64 PNGs (one very long line, so don't edit it by hand; regenerate it instead). The second `<script>` is the game. There are no frameworks and no external requests.
 - `tests/smoke.js`: Playwright smoke test at 390x844. It uses `__blend.skip(ms)` to fast-forward timers. It covers:
   - **Removed features stay gone:** no file inputs, camera or selfie UI.
   - **Party (3 players):** room picker. Locked critters can't be dragged. BEN uses every paint tool and pose, and each result is asserted, including the mixed eyedropper. Every critter pixel is checked against paint × shading. CY can't see BEN's critters and times out.
   - **Seek:** shots, a miss costs a shot, zoom, finds, then the scores.
   - **Levels:**
+    - Home is a menu of 4 modes and party setup is on its own screen.
     - Level 2 starts locked.
     - L1 is won with 3 stars, unlocking the cat and opening L2.
     - L2 is lost: no unlock, and L3 stays locked.
@@ -20,19 +21,29 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - A retry gives the same layout. The hint recharges after 20 s.
     - A timeout gives 0 stars, but the best stars are kept. Easy 2 then opens.
     - The Easy critters' hiddenness is ≥ 0.6.
+    - The 4 finds are caught, all from the backyard roster, with no repeats. The collection row and tab show 3 of 18 for a saved `caught`.
   - **Hazards:** the beach gets darker, the house lights go out just before 5 s and come back, and a backyard gust starts after 3 s.
   - **Always:** no page errors and no external requests.
 - `tests/bench_find.js`: the Find hiding benchmark. It loads all 15 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
 - `tests/screenshots.js`: writes `tests/shots/`.
-- `tests/fixtures/`: the room JPEGs (`living`, `kitchen`, `garden`, `bedroom`, `library`, `beach`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_rooms.py` / `make_living_room.py` make the rooms. `make_scenes_pixellab.py` makes the Find scenes with the PixelLab API: a 768×288 Pro image at native pixel scale, centred on 1024×384, then the border outpainted in overlapping 200×200 `/inpaint` windows with the core's palette (about 37 generations per scene). `make_scenes.py` is the old code-drawn version, kept as an offline fallback. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
+- `tests/fixtures/`: the rooms `living`, `kitchen`, `garden`, `bedroom`, `library`, `beach` (`.png`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_rooms_pixellab.py` makes the rooms with PixelLab: a 192×256 Pixen image each, saved 2× as 384×512; both details (`DETAIL`, 384 px, k 4, 32 or 64 colours) keep every pixel (1 generation per room). `make_rooms.py` / `make_living_room.py` are the old code-drawn JPEG rooms, kept as an offline fallback (`make_embed.py` uses a `.png` when there is one, else the `.jpg`). `make_scenes_pixellab.py` makes the Find scenes with the PixelLab API: a 768×288 Pro image at native pixel scale, centred on 1024×384, then the border outpainted in overlapping 200×200 `/inpaint` windows with the core's palette (about 37 generations per scene). `make_scenes.py` is the old code-drawn version, kept as an offline fallback. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
 
-To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes_pixellab.py /tmp/sc [house|backyard|beach]`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
+To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes_pixellab.py /tmp/sc [house|backyard|beach]`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
 
 ## Rules (keep in sync with README)
-- **Critters:** `SPECIES` has 10 (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl).
-  - They start as `WHITE` (o/b/e greys) and are static.
+- **Critters (Pixeleons):** `SPECIES` = 18 PixelLab 32×32 sprites (`tests/fixtures/critters/*32.png`, `make_critters_pixellab.py`) converted to `SPECIES_DEFS` rows (`o` outline/shade, `b` body, `e` eyes and dark lines) plus a `tone` map (0 outline, 1 shadow, 2 body, 3 highlight). 0–9 = the team (`PLAY_SPECIES`: 0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl), 10–17 = spider, hamster, hedgehog, crab, starfish, seagull, turtle, octopus (Find only). `HD_SPECIES` = all 18.
+  - Cell size `sizeS(mult)`: Find draws them at s = 1 (one pixel per scene pixel). Rooms are 384 wide with k 4, so S/M/L = s 1/2/3, the same on-screen sizes as the old critters.
+  - Paint: Fill on the still-white body paints all of it (not the outline); otherwise it floods the same colour. Big = a 5×5 round brush.
+  - Find critters: The bot paints them with `paint: 'scene'` (`scenePaint`): colours from the spot under each pixel, styled by the tone map (outline pulled toward the darkest local colour). `ink` = how much of that styling shows, `flat` = flat fill vs the spot's texture. `hidOf` counts a critter as √(px/100) × s / k in size (~1 for M in a room, ~0.7 in Find).
+  - Tray, team row and unlocks only use `PLAY_SPECIES`.
+- **Pixeleons (the collection):** players call the critters Pixeleons in all UI text (code names keep "critter").
+  - `DEX` = 18 entries `{no, scene, name, sp}`: 6 per Find map (backyard #1–6, beach #7–12, house #13–18). `rosterOf(scene)` is the bot's pool in `startFind` (`cfg.pool`), with no repeats until the roster runs out.
+  - Finding one in Find catches it for good: `progress.caught` (names). `seekTap` floats "Caught! X is yours", `findEnd` shows the new catches and the count.
+  - `dexSprite(d, caught)` draws the tone map in `DEX_PAL[scene]`, or a dark silhouette. Shown in the home row (`#dexBtn` → the Pixeleons tab) and in the levels screen's 'dex' tab (`.dexcard`, `???` for uncaught).
+  - Coverage: Easy catches 16 of 18 (fish and octopus first appear in Medium 1).
+  - They start as `WHITE[tone]` (shaded white porcelain, 4 greys) and are static; the eraser restores that. `NEUTRAL[tone]` colours the stickers (tray, team, rewards).
   - Each is `{sp, owner, x, y, s, rot 0-3, flip, paint[rgb per sprite pixel]}`. Sizes S/M/L = k × 0.5/1/1.5.
-- **Unlocks:** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
+- **Unlocks (the team):** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
 - **Levels:** `LEVELS` = 9 entries `{room, tint, bot, reward?}`. `TINTS` (day/night/sunset) multiply and add RGB before the palette step in `pixelate`.
   - `levelOpen(i)` = i is 0 or the previous level has stars.
   - A level is a 2-round game, players [You, Bot]. Round 0: the bot hides and you seek. Round 1: you hide and the bot seeks.
@@ -45,7 +56,8 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
   - `FIND` = 15 entries `{set, scene, tint, n, sec, extra, seed}`. `FIND_SETS` are Easy/Medium/Hard, and `FIND_AI[set]` is the hiding config.
   - `startFind(i)` pixelates the scene with `SCENE_DETAIL` (1024×384, k 3, 64 colours, F 1, so the pixel art stays crisp; the detail key is 'scene'), then `botHide(-1, n, FIND_AI, seeded(seed))`. It's deterministic: the same level gives the same layout.
   - `findOpen(i)` = i is 0 or the previous level has stars. `progress.find[15]`.
-  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses and no hints.
+  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses, no hints and no compares.
+  - Compare: `COMPARE_USES` [3, 2, 1] per set, `COMPARE_MS` 3 s per hold. While `comparing()`, `render` skips the critters (`#cmpBadge` shows). `__blend.comparing()`, `compareLeft`, `frameSum()`.
   - Hazards (`HAZARDS`, `hazardState(now)`, `drawHazard(now)`), only while seeking, keyed by `F.scene`, strength `HAZARD_POWER[set]` (0.6/0.8/1). They're drawn over the frame, below the found outlines, and never block taps:
     - beach: a navy overlay that grows with elapsed time (up to 0.85 × power).
     - house: a near-black overlay every `HOUSE_CYCLE` 5 s, lasting (600 + 700 × power) ms × (1 + elapsed share), with a short flicker.
@@ -57,7 +69,8 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 
 ## Architecture
 - **Modes:**
-  - Party: `setup → passPhoto → photo (room picker) → (passHide → hide)×hiders → passSeek → seek|botSeek → reveal → result → … → final`.
+  - Home (`#setup`) is a menu of 4 mode cards (`.mode`: `#findBtn`, `#dexBtn`, `#levelsBtn`, `#partyBtn`), the total stars and the picture-detail option. Party setup (players, names, laps, team row `#collLabel`/`#meet`) has its own screen `#party` (mode 'partySetup').
+  - Party: `setup → party → passPhoto → photo (room picker) → (passHide → hide)×hiders → passSeek → seek|botSeek → reveal → result → … → final`.
   - Levels: `setup → levels → (round ×2) → levelEnd`.
   - Find: `setup → levels (Find tab) → passSeek (intro) → seek → result → levelEnd`.
   - `game.kind` is 'party', 'level' or 'find'. `game.results` collects each round's `res`.
@@ -71,7 +84,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 - **Bot:**
   - `botHide(owner, count, cfgOrLevel, rng)` gives each critter its own zone across the width. It tries sizes × poses × spots, paints each idea (photo / smart), scores it with `hidOf`, and picks from the `pick` share.
   - It then hill-climbs `refine` times: it nudges position, rotation or flip and keeps any change that scores higher.
-  - Measured hiddenness: Vs Bot Easy ~0.78, Normal ~0.96, Hard ~0.98. Find Easy 0.80, Medium 0.87, Hard 0.96 (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
+  - Measured hiddenness: Vs Bot Easy ~0.77, Normal ~0.96, Hard ~0.99 (new rooms and sprites). Find Easy 0.70, Medium 0.88, Hard 0.96 (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
   - `planBotSeek` turns hiddenness into find times and misses.
 - **Game clock:** `clock` (ms). `__blend.skip(ms)` is for tests only.
 - **Storage:** settings in `localStorage['blendIn.v5']` and progress in `blendIn.progress`, both inside try/catch.
@@ -81,4 +94,8 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 `#menuBtn` is fixed top right on every screen except setup. One tap on final/levels/levelEnd, and two taps (within 2.5 s) mid-game. `goMenu()` resets the game.
 
 ## Style
-Neutral light grey, a dark primary button and one blue accent (`--accent`). Stars use a gold `#e0a100`.
+Pixel-art theme with few colours: warm paper background (`--bg`, `--card`, `--soft`), dark ink (`--ink`) for text, frames and the main buttons, one chameleon-green accent (`--accent`), and gold stars (`--gold`).
+- Font: Jersey 10 (SIL OFL 1.1), embedded as base64 woff2 in the `<style>`; `font-synthesis:none`, so there's no faux bold.
+- Pixel frames: `--frame` is a 4-sided box-shadow with notched corners (no border-radius anywhere). `--raise` adds a bottom ledge for pressable things (`.btn`, `.lv`), which drop on `:active`.
+- Icons are pixel art too: `PX_ICONS` grids drawn by `pxSvg()` as crisp SVG rects (`icon(name)`, `'#'` = currentColor). HTML uses `<i data-ico="name">`, filled in at startup. Stars are `STAR_ROWS` (ink outline, gold, light and dark sides) via `starSvg(on)` / `starsHTML(n)`; never use font ★ or smooth/rounded SVG strokes.
+- The home banner `tests/fixtures/hero.png` (176×96) is the title key art, built by `make_hero.py` from layers: `hero/bg.png` (PixelLab jungle branch), `hero/mascot.png` (PixelLab chameleon), three Pixeleons camouflaged in the leaves, and the PIXELEON logo (5×7 pixel font, green ramp, ink outline). It's inlined as a data URI in `#hero` (there's no separate title text) and shown at about 2× with `image-rendering:pixelated`, below the mute button.
