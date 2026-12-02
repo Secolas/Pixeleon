@@ -116,7 +116,7 @@ const FREE_SPOT = () => {
     const W = await page.evaluate(() => __blend.white), SP = await page.evaluate(() => __blend.species);
     assert.ok(c.paint.every((p, i) => p.join() === W[SP[c.sp].px[i].tone].join()), 'critter starts pure white');
     const im = await page.evaluate(() => { const i = __blend.image(); return { w: i.w, k: i.k, data: i.data, palette: i.palette }; });
-    assert.strictEqual(im.w, 192);
+    assert.strictEqual(im.w, 384, 'rooms keep every PixelLab pixel');
     const px = (X, Y) => { const o = (Y * im.w + X) * 4; return [im.data[o], im.data[o + 1], im.data[o + 2]]; };
     const reg = await page.evaluate(() => __blend.region);
     await page.click('#tools [data-tool=pick]');

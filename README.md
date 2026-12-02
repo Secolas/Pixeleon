@@ -2,7 +2,7 @@
 
 *(formerly "Blend In")*
 
-Chameleon hide-and-seek with pixel critters, in the spirit of paint-to-hide games like Meccha Chameleon. Hiders drop pure-white critters into a room and **paint them by hand** until they disappear. The seeker hunts with a 30-second timer and a few shots. Critters never move.
+Chameleon hide-and-seek with Pixeleons, little pixel-art critters drawn with PixelLab. Catch all 18 hiding in the Find maps, or drop white porcelain ones into a room and **paint them by hand** until they disappear.
 
 There are three ways to play: **Find critters** (solo hidden-object levels, a bit like Mystery Case Files: Ravenhearst, except the hidden things are painted to match the scene), **Vs Bot** (levels where you take turns hiding and seeking against a bot) and **Party** (pass the phone).
 
@@ -85,7 +85,7 @@ Hiders can use any critter unlocked in Levels. Other hiders' critters are invisi
   - The strip at the top shows what's hidden.
   - At the end, every critter gets an outline.
 - **Score:** hiders get +2 per critter that survives. The seeker gets +1 per find, plus +1 per 5 s left when everything is found.
-- **Picture detail:** Normal (192 px, 32 colours) or Photo (384 px, 64 colours).
+- **Picture detail:** Normal (32 colours) or Detailed (all 64). The rooms are PixelLab pixel art, 384 px wide either way.
 
 ## Test
 

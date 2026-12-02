@@ -339,9 +339,9 @@
 const KEY = 'blendIn.v5', PROGRESS_KEY = 'blendIn.progress';
 // Find scenes are native 1024 x 384 pixel art: one continuous place each.
 const SCENE_DETAIL = { w: 1024, h: 384, k: 3, colors: 64, F: 1 };
-const DETAIL = {
-  normal: { w: 192, k: 2, colors: 32, F: 3, label: 'Normal', hint: 'Pixel-art look. Fewer, bigger pixels to paint.' },
-  photo:  { w: 384, k: 4, colors: 64, F: 2, label: 'Photo',  hint: 'Keeps most of the detail. More colours to match.' },
+const DETAIL = { // the rooms are 384x512 PixelLab art (192x256 drawn 2x), so both keep every pixel; they differ in colours
+  normal: { w: 384, k: 4, colors: 32, F: 1, label: 'Normal', hint: 'Pixel-art look with 32 colours. Easier to match.' },
+  photo:  { w: 384, k: 4, colors: 64, F: 1, label: 'Detailed', hint: 'All 64 colours of the room. Harder to match.' },
 };
 const HINT_MS = 20000; // Find mode: the hint recharges like in hidden-object games
 const COMPARE_USES = [3, 2, 1], COMPARE_MS = 3000; // Find mode: hold Compare to see the scene without critters (Easy/Medium/Hard uses)
@@ -351,8 +351,8 @@ const WHITE = [[132, 138, 148], [204, 208, 214], [240, 242, 245], [255, 255, 255
 const BOT = {
   // sizes: S/M/L multipliers it may try · tries: spots tested per size+pose · pick: which share of its best ideas it chooses from
   // refine: nudges tried around the chosen spot. Easy is no longer obvious: it paints with the room's colours too.
-  easy:   { label: 'Easy',   sizes: [1],           tries: 20, pick: [0.25, 0.6], paint: 'photo', refine: 4,  base: 5,   spread: 34, misses: 3 },
-  normal: { label: 'Normal', sizes: [0.5, 1],      tries: 30, pick: [0.05, 0.3], paint: 'smart', refine: 8,  base: 3,   spread: 30, misses: 2 },
+  easy:   { label: 'Easy',   sizes: [1],           tries: 20, pick: [0.4, 0.8],   paint: 'photo', refine: 0,  base: 5,   spread: 34, misses: 3 },
+  normal: { label: 'Normal', sizes: [0.5, 1],      tries: 30, pick: [0.1, 0.4],  paint: 'photo', refine: 4,  base: 3,   spread: 30, misses: 2 },
   hard:   { label: 'Hard',   sizes: [0.5, 1, 1.5], tries: 50, pick: [0, 0.04],   paint: 'smart', refine: 16, base: 1.8, spread: 26, misses: 1 },
 };
 const $ = id => document.getElementById(id);
@@ -391,18 +391,7 @@ const starsHTML = (n, of = 3) => Array.from({ length: of }, (_, i) => starSvg(i 
 const LOCK_SVG = icon('lock', 'lock');
 
 // ---------- critters (static silhouettes, painted by the hider) ----------
-const SPECIES_DEFS = [ // PixelLab 16x16 sprites, converted to o (outline/shade) / b (body) / e (eyes, dark detail): tests/fixtures/make_critters_pixellab.py
-  { name: 'blob', rows: ['...oooooo...', '..obbbbbbo..', '.obbbbbbbbo.', 'obbbbbbbbbbo', 'obbbebbbebbo', 'obbeebbeebbo', 'oobbbbbbbboo', 'ooobbbbboooo', '.oooooooooo.', '..oooooooo..'], tone: ['...000000...', '..03333330..', '.0333333330.', '033333333330', '033303330330', '033003300330', '023333333320', '022333332220', '.0222222220.', '..00000000..'] },
-  { name: 'lizard', rows: ['..ooo.........', '.obbbo........', 'obbebo........', 'obbbbboo......', 'obbbbbbbo...o.', '.ooobbbbbo.obo', '...obbbbbboeeo', '...obbbbbbbeeo', '...oebboobbbbo', '..obebeoebeeo.', '..oobboobbbo..', '....oo..ooo...'], tone: ['..000.........', '.03330........', '033030........', '03333300......', '022233230...0.', '.002233330.030', '...03333330000', '...02323332000', '...00322222220', '..02030102000.', '..0032003230..', '....00..000...'] },
-  { name: 'bird', rows: ['...oooo......', '..obbbbo.....', '.obbbbbbo....', 'obbbbbbbbo...', 'obebbbebbeoo.', 'obbbobbbbbbbo', 'obbbbbbbbbbo.', 'oobbbbbbbbbo.', 'oobbbbboobo..', '.ooooooooo...', '..ooooooo....', '...ooooo.....'], tone: ['...0000......', '..023320.....', '.02333330....', '0233333320...', '020333032000.', '0233133322330', '022333232330.', '023333322320.', '02333332120..', '.022222110...', '..0111110....', '...00000.....'] },
-  { name: 'bug', rows: ['.o......o.', '..o....o..', '.o.oooo.o.', '..oo..oo..', '.o.oooo.o.', 'o.obbbbo.o', 'o.obbbbo.o', 'o.oebbeo.o', 'ooebbbbeoo', 'oeoebbeoeo', 'ooeooooeoo', 'oooeooeooo', '.ooo..ooo.', '..o....o..'], tone: ['.0......0.', '..0....0..', '.0.0000.0.', '..00..00..', '.0.0000.0.', '0.033330.0', '0.033330.0', '0.003300.0', '0002222000', '0010220100', '0101111010', '0110000110', '.010..010.', '..0....0..'] },
-  { name: 'cat', rows: ['..ooooooo....', '.obbbbbbo....', '.obbbbbbo....', '.obbbbbbo....', 'obbebbeboooo.', 'oobbobbbeebbo', '.oobbbboebboo', '.obbbbbbebbo.', 'oobbbbbbobbo.', 'oobbbbbbooo..', '.obobbbboo...', '..oooooo.....'], tone: ['..0000000....', '.03233230....', '.02333320....', '.03333330....', '033033032000.', '0233133300330', '.012222203320', '.02222220320.', '012333321220.', '01233332120..', '.031222300...', '..000000.....'] },
-  { name: 'fish', rows: ['.....ooo......', '...oobbbo.....', '..obbbbbbo....', '.obbbbbbbbooo.', 'obbbebbboobbbo', 'oebbebbobobbbo', 'obbbbbbboobbbo', '.obbbbbbooooo.', '..obbbbbbo....', '...oooooo.....'], tone: ['.....000......', '...003330.....', '..03333330....', '.033333232000.', '03330233212330', '00330332312320', '03233332212220', '.033332221000.', '..02222220....', '...000000.....'] },
-  { name: 'snail', rows: ['...ooooo.oo.oo', '..obbbbboobobo', '.obooobbbeeeeo', 'ooobbbboboeeo.', 'oooboobobobbbo', 'oooooooobobbeo', '.ooooooooobbbo', '..ooooooobbbo.', '.obbbbbbbbbo..', 'ooooooooooo...'], tone: ['...00000.00.00', '..023333013020', '.0212223300000', '0112332131000.', '01121131313330', '01111111213300', '.0111111113330', '..01111112220.', '.02222222220..', '00000000000...'] },
-  { name: 'mouse', rows: ['..ooo....ooo..', '.obbbo..obbbo.', 'obbbbboobbbbbo', 'obbbbbbbbbbbbo', 'obbbbbbbbbbbbo', '.obbbebbbebbo.', '..oebbbebobo..', '.o.obbbbbbo...', 'oboeebbbbo....', '.obebbbbbo....', '.obeebbbbo....', '..ooebbbo.....', '....ooooo.....'], tone: ['..000....000..', '.02330..03320.', '03223200232220', '02222333322220', '02223333332220', '.022303330220.', '..0032303220..', '.0.02233220...', '0300022220....', '.020223320....', '.020023320....', '..0002220.....', '....00000.....'] },
-  { name: 'frog', rows: ['.oo..oo.....', 'obooobboo...', 'oebbbeebo...', 'obbbbbeoo...', 'oooobbbboo..', 'obbbobbbooo.', '.obbbbbooooo', '.oobbbbobboo', 'ooobbbbbbooo', 'oboobbbooooo', 'ooooooobooo.', '......ooo...'], tone: ['.00..00.....', '032003300...', '002220030...', '022223020...', '0121222210..', '02221222110.', '.03333322110', '.01222222210', '011232222110', '031122222110', '00000013200.', '......000...'] },
-  { name: 'owl', rows: ['..ooooooooo.', '.obbbbbbbbo.', '.oobbbbbboo.', '.obbbbbbboo.', '.obebbebboo.', '.obbebbbobo.', 'oobbbbbbobbo', 'oobbbbbbobbo', 'oobbbbbbobbo', '.oobbbboooo.', '..oeoooeeo..', '...oooooo...'], tone: ['..000000000.', '.0323332230.', '.0233333310.', '.0223323210.', '.0303203310.', '.0330233120.', '013222231330', '012333321320', '012333321220', '.0122221110.', '..00111000..', '...000000...'] },
-  // Find mode only: the same critters as PixelLab 32x32 sprites, drawn one pixel per pixel like the scenes (hd)
+const SPECIES_DEFS = [ // PixelLab 32x32 sprites (tests/fixtures/make_critters_pixellab.py OUT 32): rows o/b/e + a 4-step tone map. 0-9 = the team, 10-17 = the rest of the Pixeleons
   { name: 'blob', hd: true, rows: ['.........oooooooo.........', '.......ooobbbbbbooo.......', '......oobbbbbbbbbboo......', '.....oobbbbbbbbbbbboo.....', '....oobbbbbbbbbbbbbboo....', '....obbbbbbbbbbbbbbbbo....', '...oobbbbbbbbbbbbbbbboo...', '...obbbbbbbbbbbbbbbbbbo...', '...obbbeeeebbbbeeeebbbo...', '...obbbeeebebbebeeebbbo...', '...obbbeebbebbebbeebbbo...', '..oobbbeeeeebbeeeeebbboo..', '..oobbbeeeebbbbeeeebbbbo..', '.oobbbbbbbbbbbbbbbbbbbbo..', 'oobbbbbbbbbbbbbbbbbbbbbboo', 'obbbbbbbbbbbbbbbbbbbbbbbbo', 'ooobbbbbbbbbbbbbbbbbbbbboo', 'oobbbbbbbbbbbbbbbbbbbbbooo', 'oobbbbbbbbbbbbbbbbbbbbbbo.', 'oobbbbooobbbbbbbboeobbbboo', '.oobboo.oobbbbbbobooobboo.', '..oooo..oobbbbbboo..oooo..', '.........oobbbboo.........', '..........oooooo..........'], tone: ['.........00000000.........', '.......001332223100.......', '......01332333333310......', '.....0123333333333310.....', '....013233333333332310....', '....032333333332333320....', '...01333333322333333210...', '...02222223332222233320...', '...03220000332200003320...', '...03320003032030002330...', '...03220033032033002320...', '..0132200000220000023310..', '..0132200002322000023220..', '.01232222222223222233220..', '01222322323222233233322200', '02222232232222223233322220', '01123322232222223322232210', '01222222222222232223222110', '0123222232232322222323220.', '01323210122222222101333210', '.012210.01232222120012210.', '..0000..0133222210..0000..', '.........01222210.........', '..........000000..........'] },
   { name: 'lizard', hd: true, rows: ['..........ooo...............', '......ooooobeo........oooo..', '....oobbbbbbbo.......obbbbo.', '..oobbbbbbbbbo......obbooboo', '.oebbbbbbbbbbo......oboeebbo', '.obbbbbbbbbbbo......oboeebbo', 'oobbbbooobbbbeoo....obooebbo', 'oobbbobeebbbbbbeo....oo.obbo', 'obbbboeeebbbbbbbeo......obbo', 'obbbboooobbbobbbbeo....obboo', 'obobbbbbbbbbobbbbbeo..oebboo', '.obooooobbbobbbbbbbeooebboo.', '..ooobbbboobbbbbbbbbbbbbboo.', '.....oeeoobbbbbbbbbbbbbboo..', '......oeebbbbbbbbbbboooeo...', '.....oeoeeoooobboobbbeeo....', '...oooobeeeeeobboebbbeo.....', '...obebbeoooeebbeeebbbo.....', '...oooooo...oebbeeeeooeo....', '...........oooboeeeoobboo...', '..........ooeoeboeobooobo...', '............o.oobo.o..ooo...', '............o...o...........'], tone: ['..........000...............', '......00001200........0000..', '....0022222220.......032220.', '..002333333220......03211210', '.0023333332220......03100220', '.0233333322220......02100220', '0133331112222000....02100220', '01333130022222200....00.0220', '023321000222222200......0220', '0332211112221223200....02210', '03122222222212232200..003210', '.02111112221222222200003210.', '..0002222112232222222222210.', '.....000112233322222222210..', '......0002222332222211100...', '.....0010011113211232000....', '...00112000001321023200.....', '...03032000000320002220.....', '...000000...003200001100....', '...........01121000112210...', '..........000002100300130...', '............0.0030.0..000...', '............0...0...........'] },
   { name: 'bird', hd: true, rows: ['..........oooooo.........', '........oobbbbbboo.......', '.......obbbbbbbbbbo......', '......obbbbbbbbbbbbo.....', '.....obbbbbbbbbbbbbbo....', '.....obbbbbbbbbbbbbbo....', '....obbboebbbbbbebbbbo...', '....obbbebeboobebebbbo...', '....obbbeeeobboeeebbbo...', '....obbboeboooobebbbbo...', '...ooobbbbboooobbbbboo...', '..obbboobbbboobbbbobbbo..', '.obbbbbboobbbbbboobbbbbo.', '.obbbbbbbboobboobbbbbbbo.', 'obbbbbbbbbbbbbbbbbbbbbbbo', 'obbbbbbbbbbbbbbbbbbbbbbbo', 'oobbbbbbbbbbbbbbbbbbbbbbo', '.obboobbbbbbbbbbbbbbebbo.', '..oooobbbbbbbbbbbbbbooo..', '.....obbbbbbbbbbbbbo.....', '......ooobbbbbbbbbo......', '.......ooobbbbbboo.......', '.........oooooooo........', '........oooo..oooo.......', '........oooo..oooo.......'], tone: ['..........000000.........', '........0023333200.......', '.......023333333320......', '......02333333333320.....', '.....0223333333333220....', '.....0223333333333220....', '....022210333333022220...', '....022203021120302220...', '....022200012210002220...', '....022310211112023220...', '...0112223211112222210...', '..023311222211222212330..', '.02333221122222211223330.', '.02333222211221122223330.', '0223322232222222232223320', '0222222233322223332222220', '0122222233333333332222220', '.02211222333333332220220.', '..000122222333322222000..', '.....022222222222220.....', '......0112222222220......', '.......00122222210.......', '.........01100110........', '........0110..0110.......', '........0000..0000.......'] },
@@ -537,7 +526,8 @@ function dexSprite(d, caught) { // caught: the sprite in its map's colours; not 
   return c;
 }
 const isCaught = d => progress.caught.includes(d.name);
-const PLAY_SPECIES = SPECIES.map((S, i) => i).filter(i => !SPECIES[i].hd), HD_SPECIES = SPECIES.map((S, i) => i).filter(i => SPECIES[i].hd);
+const PLAY_SPECIES = ['blob', 'lizard', 'bird', 'bug', 'cat', 'fish', 'snail', 'mouse', 'frog', 'owl'].map(n => SPECIES.findIndex(S => S.name === n)), HD_SPECIES = SPECIES.map((S, i) => i);
+if (PLAY_SPECIES.some((sp, i) => sp !== i)) throw new Error('the team must be species 0-9');
 const NEUTRAL = ['#2f333a', '#868d97', '#c9cfd6', '#f1f3f6']; // sticker colours by tone, like the PixelLab sprites
 function neutralSprite(sp) {
   const S = SPECIES[sp], c = document.createElement('canvas'); c.width = S.w; c.height = S.h;
@@ -698,7 +688,9 @@ function idxAt(c, X, Y) {
   return S.grid[y * S.w + x];
 }
 function blankPaint(sp) { return SPECIES[sp].px.map(p => WHITE[p.tone].slice()); }
-function newCritter(sp, owner) { return { sp, owner, x: 0, y: 0, s: round.img.k, rot: 0, flip: false, paint: blankPaint(sp), placed: false, found: false }; }
+// critter cell size: one sprite pixel = 1 scene pixel in Find; in rooms M = k / 2 (S/M/L = 1/2/3 at k 4)
+const sizeS = m => Math.max(1, Math.round((round.img.detail === 'scene' ? 1 : round.img.k / 2) * m));
+function newCritter(sp, owner) { return { sp, owner, x: 0, y: 0, s: sizeS(1), rot: 0, flip: false, paint: blankPaint(sp), placed: false, found: false }; }
 function clampIn(c) { const { w, h } = dims(c); c.x = clamp(Math.round(c.x), 0, Math.max(0, round.img.w - w)); c.y = clamp(Math.round(c.y), 0, Math.max(0, round.img.h - h)); }
 
 // ---------- camouflage maths (bot) ----------
@@ -767,7 +759,7 @@ function botHide(owner, count, cfgOrLevel, rng) {
     const sp = pool[Math.floor(R() * pool.length)], ideas = [], z0 = zones[n] * zw;
     for (const mult of B.sizes) for (let t = 0; t < 2; t++) {
       const c = newCritter(sp, owner);
-      c.s = SPECIES[sp].hd ? 1 : Math.max(1, Math.round(im.k * mult)); c.rot = Math.floor(R() * 4); c.flip = R() < 0.5;
+      c.s = sizeS(mult); c.rot = Math.floor(R() * 4); c.flip = R() < 0.5;
       const { w, h } = dims(c); if (w > im.w || h > im.h) continue;
       for (let i = 0; i < B.tries; i++) {
         c.x = Math.floor(clamp(z0 + R() * zw - w / 2, 0, im.w - w)); c.y = Math.floor(R() * (im.h - h + 1));
@@ -847,7 +839,7 @@ function hidOf(c, std) {
   }
   const contrast = n ? sum / n : 0, { w, h } = dims(c);
   const busy = std(c.x - 2 * s, c.y - 2 * s, w + 4 * s, h + 4 * s);
-  const S = SPECIES[c.sp], size = S.hd ? Math.sqrt(S.px.length / 100) * s / im.k : s / im.k; // hd sprites: about 0.7 of a normal critter
+  const size = Math.sqrt(SPECIES[c.sp].px.length / 100) * s / im.k; // ~1 for a medium critter in a room, ~0.7 in Find
   return 1 / (1 + (contrast / 25) * size / (1 + busy / 25));
 }
 function hiddenness() { const std = camoMap(round.img); return round.critters.map(c => hidOf(c, std)); }
@@ -871,7 +863,7 @@ function seg(el, items, cur, onPick) {
 }
 function buildSetup() {
   const owned = unlockedCritters(), meet = $('meet'); meet.innerHTML = '';
-  PLAY_SPECIES.forEach(i => { const S = SPECIES[i], c = neutralSprite(i); c.style.width = S.w * 2 + 'px'; c.title = S.name; if (!owned.has(i)) { c.style.opacity = '.2'; c.title += ' (locked)'; } meet.appendChild(c); });
+  PLAY_SPECIES.forEach(i => { const S = SPECIES[i], c = neutralSprite(i); c.style.width = S.w + 'px'; c.title = S.name; if (!owned.has(i)) { c.style.opacity = '.2'; c.title += ' (locked)'; } meet.appendChild(c); });
   $('collLabel').textContent = 'Your team · ' + owned.size + ' of ' + PLAY_SPECIES.length;
   const dm = $('dexMeet'); dm.innerHTML = '';
   DEX.forEach(d => { const c = dexSprite(d, isCaught(d)), S = SPECIES[d.sp]; c.style.width = Math.round(S.w * 0.62) + 'px'; c.title = isCaught(d) ? cap(d.name) : '???'; dm.appendChild(c); });
@@ -1037,7 +1029,7 @@ function buildTray() {
   const tray = $('tray'); tray.innerHTML = ''; const owned = unlockedCritters();
   PLAY_SPECIES.forEach(sp => {
     const S = SPECIES[sp], slot = document.createElement('div'); slot.className = 'slot'; slot.dataset.sp = sp;
-    const sc = neutralSprite(sp); sc.style.width = S.w * 2.4 + 'px'; slot.appendChild(sc);
+    const sc = neutralSprite(sp); sc.style.width = Math.round(S.w * 1.3) + 'px'; slot.appendChild(sc);
     if (!owned.has(sp)) { slot.classList.add('locked'); slot.insertAdjacentHTML('beforeend', LOCK_SVG); slot.title = 'Unlock in Levels'; }
     tray.appendChild(slot);
     slot.addEventListener('pointerdown', e => {
@@ -1182,7 +1174,7 @@ function refreshPaint() {
   document.querySelectorAll('#tools .tool').forEach(b => b.classList.toggle('on', b.dataset.tool === round.tool));
   $('curColour').style.background = 'rgb(' + round.colour.join(',') + ')';
   document.querySelectorAll('#swatches .sw').forEach(b => b.classList.toggle('sel', b.dataset.rgb === round.colour.join(',')));
-  seg($('sizeSeg'), SIZES.map(([l, m]) => [Math.max(1, Math.round(round.img.k * m)), l]), c.s, v => regeom(() => { c.s = +v; }));
+  seg($('sizeSeg'), SIZES.map(([l, m]) => [sizeS(m), l]), c.s, v => regeom(() => { c.s = +v; }));
   $('flipBtn').classList.toggle('on', c.flip);
 }
 function regeom(change) {
@@ -1221,18 +1213,20 @@ function paintAt(X, Y, first) {
   if (idx < 0) return;
   if (tool === 'fill') {
     if (!first) return;
-    const key = c.paint[idx].join(','), seen = new Set([idx]), stack = [idx];
+    const blank = i => S.px[i].tone > 0 && c.paint[i].join(',') === WHITE[S.px[i].tone].join(','); // the white body's shades count as one area
+    if (blank(idx)) { S.px.forEach((p, i) => { if (blank(i)) c.paint[i] = round.colour.slice(); }); sfx.fill(); return; } // fill on the white body paints all of it (not the outline)
+    const key = c.paint[idx].join(','), same = j => c.paint[j].join(',') === key, seen = new Set([idx]), stack = [idx];
     while (stack.length) {
       const i = stack.pop(), p = S.px[i]; c.paint[i] = round.colour.slice();
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
         const x = p.x + dx, y = p.y + dy; if (x < 0 || y < 0 || x >= S.w || y >= S.h) return;
-        const j = S.grid[y * S.w + x]; if (j >= 0 && !seen.has(j) && c.paint[j].join(',') === key) { seen.add(j); stack.push(j); }
+        const j = S.grid[y * S.w + x]; if (j >= 0 && !seen.has(j) && same(j)) { seen.add(j); stack.push(j); }
       });
     }
     sfx.fill(); return;
   }
   const targets = [idx];
-  if (tool === 'big') { const p = S.px[idx]; [[1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]].forEach(([dx, dy]) => { const x = p.x + dx, y = p.y + dy; if (x >= 0 && y >= 0 && x < S.w && y < S.h && S.grid[y * S.w + x] >= 0) targets.push(S.grid[y * S.w + x]); }); }
+  if (tool === 'big') { const p = S.px[idx]; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = p.x + dx, y = p.y + dy; if ((dx || dy) && Math.abs(dx) + Math.abs(dy) < 4 && x >= 0 && y >= 0 && x < S.w && y < S.h && S.grid[y * S.w + x] >= 0) targets.push(S.grid[y * S.w + x]); } } // a 5x5 round brush
   targets.forEach(i => { c.paint[i] = tool === 'erase' ? WHITE[S.px[i].tone].slice() : round.colour.slice(); });
   sfx.dab();
 }
@@ -1420,7 +1414,7 @@ function levelEnd() {
   scoreTable($('leScores')); $('leScores').closest('.card').classList.remove('hidden');
   const un = $('leUnlock'), c = $('leCritter');
   if (firstWin && L.reward !== undefined) {
-    const S = SPECIES[L.reward]; c.width = S.w; c.height = S.h; c.getContext('2d').drawImage(neutralSprite(L.reward), 0, 0); c.style.width = S.w * 4.5 + 'px';
+    const S = SPECIES[L.reward]; c.width = S.w; c.height = S.h; c.getContext('2d').drawImage(neutralSprite(L.reward), 0, 0); c.style.width = S.w * 2.2 + 'px';
     $('leUnlockTitle').textContent = 'New team member: ' + S.name[0].toUpperCase() + S.name.slice(1) + '!';
     $('leUnlockText').textContent = 'You can hide it now, in Vs Bot and Party.' + (LEVELS[i + 1] ? ' Level ' + (i + 2) + ' is open.' : '');
     un.classList.remove('hidden');

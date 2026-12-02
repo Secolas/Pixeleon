@@ -1,6 +1,6 @@
-# Critter sprites from PixelLab: python3 make_critters_pixellab.py OUTDIR [16|32]  ->  OUTDIR/<name><size>.png + rows.json
-# 16 = the playable critters (rows + tone). 32 = the Find-mode 'hd' critters (cat32 used the default seed); paste them after
-# the first 10 in SPECIES_DEFS with hd: true.
+# Pixeleon sprites from PixelLab: python3 make_critters_pixellab.py OUTDIR [32|16]  ->  OUTDIR/<name><size>.png + rows.json
+# 32 (default) = the game's sprites: rows + tone maps for SPECIES_DEFS (cat32 used the default seed). The 8 Find-only ones
+# (spider, hamster, hedgehog, crab, starfish, seagull, turtle, octopus) were made the same way. 16 = the old small critters.
 # Needs PIXELLAB_TOKEN in the environment (or a proxy that adds it). About 1 generation per critter.
 # Each critter is a 16x16 Pixen sprite of a plain white figurine on a transparent background. to_rows() turns it into
 # the game's grid: '.' empty, 'o' outline or shaded detail, 'b' body, 'e' eyes and dark lines. Paste rows.json into
@@ -71,7 +71,7 @@ def to_tone(im):  # 0 outline / dark detail, 1 shadow, 2 body, 3 highlight; same
     return rows, tone
 
 if __name__ == '__main__':
-    out = sys.argv[1]; size = int(sys.argv[2]) if len(sys.argv) > 2 else 16; os.makedirs(out, exist_ok=True); rows = {}
+    out = sys.argv[1]; size = int(sys.argv[2]) if len(sys.argv) > 2 else 32; os.makedirs(out, exist_ok=True); rows = {}
     for name, subj, view, seed in CRITTERS:
         im = sprite(subj, view, seed, size); im.save(os.path.join(out, name + str(size) + '.png'))
         rows[name] = dict(zip(('rows', 'tone'), to_tone(im))) if size > 16 else to_rows(im); print(name, flush=True)
