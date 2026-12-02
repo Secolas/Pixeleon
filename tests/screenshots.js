@@ -42,7 +42,7 @@ async function tap(p, c) {
   await p.click('#leMap'); await p.waitForTimeout(300);
   await p.screenshot({ path: path.join(OUT, '4-levels-after.png') });
   // party room picker
-  await p.click('#menuBtn'); await p.click('#startBtn'); await p.click('#readyBtn'); await p.waitForTimeout(300);
+  await p.click('#menuBtn'); await p.click('#partyBtn'); await p.click('#startBtn'); await p.click('#readyBtn'); await p.waitForTimeout(300);
   await p.screenshot({ path: path.join(OUT, '5-party-rooms.png') });
   // Find mode: levels, a wide scene, the hint
   await p.click('#menuBtn'); await p.click('#menuBtn').catch(() => {}); await p.waitForSelector('#setup.on');

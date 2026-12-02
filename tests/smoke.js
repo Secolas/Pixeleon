@@ -85,8 +85,11 @@ const FREE_SPOT = () => {
     assert.strictEqual(await page.locator('#camModal, #cropModal, #selfieInput, .facebtn').count(), 0, 'selfie feature removed');
     assert.deepStrictEqual(await page.evaluate(() => __blend.unlocked()), [0, 3, 5], 'start with blob, bug and fish');
     assert.match(await page.textContent('#collLabel'), /3 of 10/);
-    await page.click('#countSeg button[data-v="3"]');
+    assert.strictEqual(await page.locator('#setup .mode').count(), 4, 'home is a menu of 4 modes');
+    assert.strictEqual(await page.locator('#setup #countSeg').count(), 0, 'party setup has its own screen');
     await page.click('#detailSeg button[data-v=normal]');
+    await page.click('#partyBtn'); await page.waitForSelector('#party.on');
+    await page.click('#countSeg button[data-v="3"]');
     for (const [i, n] of ['ANA', 'BEN', 'CY'].entries()) await page.locator('#names input').nth(i).fill(n);
     await page.click('#startBtn');
     await page.waitForSelector('#pass.on');
@@ -220,7 +223,7 @@ const FREE_SPOT = () => {
     await page.click('#nextBtn');
     await page.waitForSelector('#levelEnd.on');
     assert.match(await page.textContent('#leTitle'), /beat the bot/);
-    assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 3, '3 stars');
+    assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 3, '3 stars');
     assert.match(await page.textContent('#leUnlockTitle'), /New team member: Cat!/);
     assert.ok(await page.isVisible('#leNext'), 'next level button');
     let prog = await page.evaluate(() => ({ p: __blend.progress, u: __blend.unlocked() }));
@@ -245,7 +248,7 @@ const FREE_SPOT = () => {
     const lost = await page.evaluate(() => ({ p: __blend.progress, u: __blend.unlocked(), players: __blend.players }));
     assert.ok(lost.players[0].score <= lost.players[1].score, 'you lost level 2 (' + lost.players.map(p => p.score).join(' vs ') + ')');
     assert.match(await page.textContent('#leTitle'), /bot wins/);
-    assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 0);
+    assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 0);
     assert.ok(await page.isHidden('#leUnlock'), 'no unlock on a loss');
     assert.ok(await page.isHidden('#leNext'), 'level 3 stays locked');
     assert.strictEqual(lost.p.stars[1], 0); assert.deepStrictEqual(lost.u, [0, 3, 4, 5]);
@@ -256,7 +259,7 @@ const FREE_SPOT = () => {
     assert.match(await page.textContent('#collLabel'), /4 of 10/);
     await page.click('#levelsBtn');
     assert.ok(!(await page.isDisabled('.lv[data-lv="1"]')) && await page.isDisabled('.lv[data-lv="2"]'));
-    assert.strictEqual(await page.locator('.lv[data-lv="0"] .st').textContent(), '★★★');
+    assert.strictEqual(await page.locator('.lv[data-lv="0"] .st svg:not(.off)').count(), 3, 'pixel stars on the level card');
     await page.click('#menuBtn');
     await page.waitForSelector('#setup.on');
 
@@ -292,7 +295,7 @@ const FREE_SPOT = () => {
     }
     await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
     await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
-    assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 3, 'all found, no misses, no hints = 3 stars');
+    assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 3, 'all found, no misses, no hints = 3 stars');
     assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3);
     // catching: the 4 Pixeleons found are caught for good, all from the backyard's own 6
     const dex = await page.evaluate(() => __blend.dex), caught = (await page.evaluate(() => __blend.progress)).caught;
@@ -322,7 +325,7 @@ const FREE_SPOT = () => {
     await page.click('#hintBtn');
     await page.evaluate(() => __blend.skip(70000)); await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
     await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
-    assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 0, 'nothing found in time = 0 stars');
+    assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 0, 'nothing found in time = 0 stars');
     assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3, 'best stars kept');
     await page.click('#leMap'); await page.waitForSelector('#levels.on');
     assert.ok(!(await page.isDisabled('.lv[data-find="1"]')), 'Easy 2 open after clearing Easy 1');

@@ -9,6 +9,7 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
   - **Party (3 players):** room picker. Locked critters can't be dragged. BEN uses every paint tool and pose, and each result is asserted, including the mixed eyedropper. Every critter pixel is checked against paint × shading. CY can't see BEN's critters and times out.
   - **Seek:** shots, a miss costs a shot, zoom, finds, then the scores.
   - **Levels:**
+    - Home is a menu of 4 modes and party setup is on its own screen.
     - Level 2 starts locked.
     - L1 is won with 3 stars, unlocking the cat and opening L2.
     - L2 is lost: no unlock, and L3 stays locked.
@@ -67,7 +68,8 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 
 ## Architecture
 - **Modes:**
-  - Party: `setup → passPhoto → photo (room picker) → (passHide → hide)×hiders → passSeek → seek|botSeek → reveal → result → … → final`.
+  - Home (`#setup`) is a menu of 4 mode cards (`.mode`: `#findBtn`, `#dexBtn`, `#levelsBtn`, `#partyBtn`), the total stars and the picture-detail option. Party setup (players, names, laps, team row `#collLabel`/`#meet`) has its own screen `#party` (mode 'partySetup').
+  - Party: `setup → party → passPhoto → photo (room picker) → (passHide → hide)×hiders → passSeek → seek|botSeek → reveal → result → … → final`.
   - Levels: `setup → levels → (round ×2) → levelEnd`.
   - Find: `setup → levels (Find tab) → passSeek (intro) → seek → result → levelEnd`.
   - `game.kind` is 'party', 'level' or 'find'. `game.results` collects each round's `res`.
@@ -94,4 +96,5 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 Pixel-art theme with few colours: warm paper background (`--bg`, `--card`, `--soft`), dark ink (`--ink`) for text, frames and the main buttons, one chameleon-green accent (`--accent`), and gold stars (`--gold`).
 - Font: Jersey 10 (SIL OFL 1.1), embedded as base64 woff2 in the `<style>`; `font-synthesis:none`, so there's no faux bold.
 - Pixel frames: `--frame` is a 4-sided box-shadow with notched corners (no border-radius anywhere). `--raise` adds a bottom ledge for pressable things (`.btn`, `.lv`), which drop on `:active`.
+- Icons are pixel art too: `PX_ICONS` grids drawn by `pxSvg()` as crisp SVG rects (`icon(name)`, `'#'` = currentColor). HTML uses `<i data-ico="name">`, filled in at startup. Stars are `STAR_ROWS` (ink outline, gold, light and dark sides) via `starSvg(on)` / `starsHTML(n)`; never use font ★ or smooth/rounded SVG strokes.
 - The home banner `tests/fixtures/hero.png` (PixelLab, 180×64) is inlined as a data URI in `#hero` and shown at about 2× with `image-rendering:pixelated`.
