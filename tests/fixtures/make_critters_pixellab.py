@@ -1,4 +1,6 @@
-# Critter sprites from PixelLab: python3 make_critters_pixellab.py OUTDIR  ->  OUTDIR/<name>16.png + rows.json
+# Critter sprites from PixelLab: python3 make_critters_pixellab.py OUTDIR [16|32]  ->  OUTDIR/<name><size>.png + rows.json
+# 16 = the playable critters (rows + tone). 32 = the Find-mode 'hd' critters (cat32 used the default seed); paste them after
+# the first 10 in SPECIES_DEFS with hd: true.
 # Needs PIXELLAB_TOKEN in the environment (or a proxy that adds it). About 1 generation per critter.
 # Each critter is a 16x16 Pixen sprite of a plain white figurine on a transparent background. to_rows() turns it into
 # the game's grid: '.' empty, 'o' outline or shaded detail, 'b' body, 'e' eyes and dark lines. Paste rows.json into
@@ -28,8 +30,8 @@ def call(method, path, body=None):
                                  headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=600) as r: return json.loads(r.read())
 
-def sprite(desc, view, seed):
-    r = call('POST', '/create-image-pixen', {'description': desc + ', ' + STYLE, 'image_size': {'width': 16, 'height': 16}, 'view': view,
+def sprite(desc, view, seed, size=16):
+    r = call('POST', '/create-image-pixen', {'description': desc + ', ' + STYLE, 'image_size': {'width': size, 'height': size}, 'view': view,
                                               'detail': 'medium detail', 'outline': 'single color outline', 'no_background': True, 'seed': seed})
     jid = r.get('background_job_id')
     while jid:
@@ -53,8 +55,24 @@ def to_rows(im, eye_thresh=0.32):
         rows.append(r)
     return rows
 
+def to_tone(im):  # 0 outline / dark detail, 1 shadow, 2 body, 3 highlight; same mask as to_rows
+    a = np.asarray(im.convert('RGBA')).astype(float); m = a[..., 3] >= 128
+    ys, xs = np.where(m); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; m = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    lum = (a[..., :3] * [0.3, 0.59, 0.11]).sum(-1); h, w = m.shape
+    dk = min(90, np.percentile(lum[m], 8) + 10); p1, p2 = np.percentile(lum[m & (lum > dk)], [25, 80]); rows, tone = [], []
+    for y in range(h):
+        r = t = ''
+        for x in range(w):
+            if not m[y, x]: r += '.'; t += '.'; continue
+            edge = any(not (0 <= y + dy < h and 0 <= x + dx < w and m[y + dy, x + dx]) for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            L = lum[y, x]; tt = 0 if edge or L <= dk else 1 if L < p1 else 2 if L < p2 else 3
+            r += 'o' if edge or tt == 1 else 'e' if tt == 0 else 'b'; t += str(tt)
+        rows.append(r); tone.append(t)
+    return rows, tone
+
 if __name__ == '__main__':
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); rows = {}
+    out = sys.argv[1]; size = int(sys.argv[2]) if len(sys.argv) > 2 else 16; os.makedirs(out, exist_ok=True); rows = {}
     for name, subj, view, seed in CRITTERS:
-        im = sprite(subj, view, seed); im.save(os.path.join(out, name + '16.png')); rows[name] = to_rows(im); print(name, flush=True)
+        im = sprite(subj, view, seed, size); im.save(os.path.join(out, name + str(size) + '.png'))
+        rows[name] = dict(zip(('rows', 'tone'), to_tone(im))) if size > 16 else to_rows(im); print(name, flush=True)
     json.dump(rows, open(os.path.join(out, 'rows.json'), 'w'), indent=1)

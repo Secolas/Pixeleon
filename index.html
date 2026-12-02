@@ -325,16 +325,27 @@ const LOCK_SVG = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="curr
 
 // ---------- critters (static silhouettes, painted by the hider) ----------
 const SPECIES_DEFS = [ // PixelLab 16x16 sprites, converted to o (outline/shade) / b (body) / e (eyes, dark detail): tests/fixtures/make_critters_pixellab.py
-  { name: 'blob', rows: ['...oooooo...', '..obbbbbbo..', '.obbbbbbbbo.', 'obbbbbbbbbbo', 'obbbebbbebbo', 'obbeebbeebbo', 'oobbbbbbbboo', 'ooobbbbboooo', '.oooooooooo.', '..oooooooo..'] },
-  { name: 'lizard', rows: ['..ooo.........', '.obbbo........', 'obbebo........', 'obbbbboo......', 'obbbbbbbo...o.', '.ooobbbbbo.obo', '...obbbbbboeeo', '...obbbbbbbeeo', '...oebboobbbbo', '..obebeoebeeo.', '..oobboobbbo..', '....oo..ooo...'] },
-  { name: 'bird', rows: ['...oooo......', '..obbbbo.....', '.obbbbbbo....', 'obbbbbbbbo...', 'obebbbebbeoo.', 'obbbobbbbbbbo', 'obbbbbbbbbbo.', 'oobbbbbbbbbo.', 'oobbbbboobo..', '.ooooooooo...', '..ooooooo....', '...ooooo.....'] },
-  { name: 'bug', rows: ['.o......o.', '..o....o..', '.o.oooo.o.', '..oo..oo..', '.o.oooo.o.', 'o.obbbbo.o', 'o.obbbbo.o', 'o.oebbeo.o', 'ooebbbbeoo', 'oeoebbeoeo', 'ooeooooeoo', 'oooeooeooo', '.ooo..ooo.', '..o....o..'] },
-  { name: 'cat', rows: ['..ooooooo....', '.obbbbbbo....', '.obbbbbbo....', '.obbbbbbo....', 'obbebbeboooo.', 'oobbobbbeebbo', '.oobbbboebboo', '.obbbbbbebbo.', 'oobbbbbbobbo.', 'oobbbbbbooo..', '.obobbbboo...', '..oooooo.....'] },
-  { name: 'fish', rows: ['.....ooo......', '...oobbbo.....', '..obbbbbbo....', '.obbbbbbbbooo.', 'obbbebbboobbbo', 'oebbebbobobbbo', 'obbbbbbboobbbo', '.obbbbbbooooo.', '..obbbbbbo....', '...oooooo.....'] },
-  { name: 'snail', rows: ['...ooooo.oo.oo', '..obbbbboobobo', '.obooobbbeeeeo', 'ooobbbboboeeo.', 'oooboobobobbbo', 'oooooooobobbeo', '.ooooooooobbbo', '..ooooooobbbo.', '.obbbbbbbbbo..', 'ooooooooooo...'] },
-  { name: 'mouse', rows: ['..ooo....ooo..', '.obbbo..obbbo.', 'obbbbboobbbbbo', 'obbbbbbbbbbbbo', 'obbbbbbbbbbbbo', '.obbbebbbebbo.', '..oebbbebobo..', '.o.obbbbbbo...', 'oboeebbbbo....', '.obebbbbbo....', '.obeebbbbo....', '..ooebbbo.....', '....ooooo.....'] },
-  { name: 'frog', rows: ['.oo..oo.....', 'obooobboo...', 'oebbbeebo...', 'obbbbbeoo...', 'oooobbbboo..', 'obbbobbbooo.', '.obbbbbooooo', '.oobbbbobboo', 'ooobbbbbbooo', 'oboobbbooooo', 'ooooooobooo.', '......ooo...'] },
-  { name: 'owl', rows: ['..ooooooooo.', '.obbbbbbbbo.', '.oobbbbbboo.', '.obbbbbbboo.', '.obebbebboo.', '.obbebbbobo.', 'oobbbbbbobbo', 'oobbbbbbobbo', 'oobbbbbbobbo', '.oobbbboooo.', '..oeoooeeo..', '...oooooo...'] },
+  { name: 'blob', rows: ['...oooooo...', '..obbbbbbo..', '.obbbbbbbbo.', 'obbbbbbbbbbo', 'obbbebbbebbo', 'obbeebbeebbo', 'oobbbbbbbboo', 'ooobbbbboooo', '.oooooooooo.', '..oooooooo..'], tone: ['...000000...', '..03333330..', '.0333333330.', '033333333330', '033303330330', '033003300330', '023333333320', '022333332220', '.0222222220.', '..00000000..'] },
+  { name: 'lizard', rows: ['..ooo.........', '.obbbo........', 'obbebo........', 'obbbbboo......', 'obbbbbbbo...o.', '.ooobbbbbo.obo', '...obbbbbboeeo', '...obbbbbbbeeo', '...oebboobbbbo', '..obebeoebeeo.', '..oobboobbbo..', '....oo..ooo...'], tone: ['..000.........', '.03330........', '033030........', '03333300......', '022233230...0.', '.002233330.030', '...03333330000', '...02323332000', '...00322222220', '..02030102000.', '..0032003230..', '....00..000...'] },
+  { name: 'bird', rows: ['...oooo......', '..obbbbo.....', '.obbbbbbo....', 'obbbbbbbbo...', 'obebbbebbeoo.', 'obbbobbbbbbbo', 'obbbbbbbbbbo.', 'oobbbbbbbbbo.', 'oobbbbboobo..', '.ooooooooo...', '..ooooooo....', '...ooooo.....'], tone: ['...0000......', '..023320.....', '.02333330....', '0233333320...', '020333032000.', '0233133322330', '022333232330.', '023333322320.', '02333332120..', '.022222110...', '..0111110....', '...00000.....'] },
+  { name: 'bug', rows: ['.o......o.', '..o....o..', '.o.oooo.o.', '..oo..oo..', '.o.oooo.o.', 'o.obbbbo.o', 'o.obbbbo.o', 'o.oebbeo.o', 'ooebbbbeoo', 'oeoebbeoeo', 'ooeooooeoo', 'oooeooeooo', '.ooo..ooo.', '..o....o..'], tone: ['.0......0.', '..0....0..', '.0.0000.0.', '..00..00..', '.0.0000.0.', '0.033330.0', '0.033330.0', '0.003300.0', '0002222000', '0010220100', '0101111010', '0110000110', '.010..010.', '..0....0..'] },
+  { name: 'cat', rows: ['..ooooooo....', '.obbbbbbo....', '.obbbbbbo....', '.obbbbbbo....', 'obbebbeboooo.', 'oobbobbbeebbo', '.oobbbboebboo', '.obbbbbbebbo.', 'oobbbbbbobbo.', 'oobbbbbbooo..', '.obobbbboo...', '..oooooo.....'], tone: ['..0000000....', '.03233230....', '.02333320....', '.03333330....', '033033032000.', '0233133300330', '.012222203320', '.02222220320.', '012333321220.', '01233332120..', '.031222300...', '..000000.....'] },
+  { name: 'fish', rows: ['.....ooo......', '...oobbbo.....', '..obbbbbbo....', '.obbbbbbbbooo.', 'obbbebbboobbbo', 'oebbebbobobbbo', 'obbbbbbboobbbo', '.obbbbbbooooo.', '..obbbbbbo....', '...oooooo.....'], tone: ['.....000......', '...003330.....', '..03333330....', '.033333232000.', '03330233212330', '00330332312320', '03233332212220', '.033332221000.', '..02222220....', '...000000.....'] },
+  { name: 'snail', rows: ['...ooooo.oo.oo', '..obbbbboobobo', '.obooobbbeeeeo', 'ooobbbboboeeo.', 'oooboobobobbbo', 'oooooooobobbeo', '.ooooooooobbbo', '..ooooooobbbo.', '.obbbbbbbbbo..', 'ooooooooooo...'], tone: ['...00000.00.00', '..023333013020', '.0212223300000', '0112332131000.', '01121131313330', '01111111213300', '.0111111113330', '..01111112220.', '.02222222220..', '00000000000...'] },
+  { name: 'mouse', rows: ['..ooo....ooo..', '.obbbo..obbbo.', 'obbbbboobbbbbo', 'obbbbbbbbbbbbo', 'obbbbbbbbbbbbo', '.obbbebbbebbo.', '..oebbbebobo..', '.o.obbbbbbo...', 'oboeebbbbo....', '.obebbbbbo....', '.obeebbbbo....', '..ooebbbo.....', '....ooooo.....'], tone: ['..000....000..', '.02330..03320.', '03223200232220', '02222333322220', '02223333332220', '.022303330220.', '..0032303220..', '.0.02233220...', '0300022220....', '.020223320....', '.020023320....', '..0002220.....', '....00000.....'] },
+  { name: 'frog', rows: ['.oo..oo.....', 'obooobboo...', 'oebbbeebo...', 'obbbbbeoo...', 'oooobbbboo..', 'obbbobbbooo.', '.obbbbbooooo', '.oobbbbobboo', 'ooobbbbbbooo', 'oboobbbooooo', 'ooooooobooo.', '......ooo...'], tone: ['.00..00.....', '032003300...', '002220030...', '022223020...', '0121222210..', '02221222110.', '.03333322110', '.01222222210', '011232222110', '031122222110', '00000013200.', '......000...'] },
+  { name: 'owl', rows: ['..ooooooooo.', '.obbbbbbbbo.', '.oobbbbbboo.', '.obbbbbbboo.', '.obebbebboo.', '.obbebbbobo.', 'oobbbbbbobbo', 'oobbbbbbobbo', 'oobbbbbbobbo', '.oobbbboooo.', '..oeoooeeo..', '...oooooo...'], tone: ['..000000000.', '.0323332230.', '.0233333310.', '.0223323210.', '.0303203310.', '.0330233120.', '013222231330', '012333321320', '012333321220', '.0122221110.', '..00111000..', '...000000...'] },
+  // Find mode only: the same critters as PixelLab 32x32 sprites, drawn one pixel per pixel like the scenes (hd)
+  { name: 'blob', hd: true, rows: ['.........oooooooo.........', '.......ooobbbbbbooo.......', '......oobbbbbbbbbboo......', '.....oobbbbbbbbbbbboo.....', '....oobbbbbbbbbbbbbboo....', '....obbbbbbbbbbbbbbbbo....', '...oobbbbbbbbbbbbbbbboo...', '...obbbbbbbbbbbbbbbbbbo...', '...obbbeeeebbbbeeeebbbo...', '...obbbeeebebbebeeebbbo...', '...obbbeebbebbebbeebbbo...', '..oobbbeeeeebbeeeeebbboo..', '..oobbbeeeebbbbeeeebbbbo..', '.oobbbbbbbbbbbbbbbbbbbbo..', 'oobbbbbbbbbbbbbbbbbbbbbboo', 'obbbbbbbbbbbbbbbbbbbbbbbbo', 'ooobbbbbbbbbbbbbbbbbbbbboo', 'oobbbbbbbbbbbbbbbbbbbbbooo', 'oobbbbbbbbbbbbbbbbbbbbbbo.', 'oobbbbooobbbbbbbboeobbbboo', '.oobboo.oobbbbbbobooobboo.', '..oooo..oobbbbbboo..oooo..', '.........oobbbboo.........', '..........oooooo..........'], tone: ['.........00000000.........', '.......001332223100.......', '......01332333333310......', '.....0123333333333310.....', '....013233333333332310....', '....032333333332333320....', '...01333333322333333210...', '...02222223332222233320...', '...03220000332200003320...', '...03320003032030002330...', '...03220033032033002320...', '..0132200000220000023310..', '..0132200002322000023220..', '.01232222222223222233220..', '01222322323222233233322200', '02222232232222223233322220', '01123322232222223322232210', '01222222222222232223222110', '0123222232232322222323220.', '01323210122222222101333210', '.012210.01232222120012210.', '..0000..0133222210..0000..', '.........01222210.........', '..........000000..........'] },
+  { name: 'lizard', hd: true, rows: ['..........ooo...............', '......ooooobeo........oooo..', '....oobbbbbbbo.......obbbbo.', '..oobbbbbbbbbo......obbooboo', '.oebbbbbbbbbbo......oboeebbo', '.obbbbbbbbbbbo......oboeebbo', 'oobbbbooobbbbeoo....obooebbo', 'oobbbobeebbbbbbeo....oo.obbo', 'obbbboeeebbbbbbbeo......obbo', 'obbbboooobbbobbbbeo....obboo', 'obobbbbbbbbbobbbbbeo..oebboo', '.obooooobbbobbbbbbbeooebboo.', '..ooobbbboobbbbbbbbbbbbbboo.', '.....oeeoobbbbbbbbbbbbbboo..', '......oeebbbbbbbbbbboooeo...', '.....oeoeeoooobboobbbeeo....', '...oooobeeeeeobboebbbeo.....', '...obebbeoooeebbeeebbbo.....', '...oooooo...oebbeeeeooeo....', '...........oooboeeeoobboo...', '..........ooeoeboeobooobo...', '............o.oobo.o..ooo...', '............o...o...........'], tone: ['..........000...............', '......00001200........0000..', '....0022222220.......032220.', '..002333333220......03211210', '.0023333332220......03100220', '.0233333322220......02100220', '0133331112222000....02100220', '01333130022222200....00.0220', '023321000222222200......0220', '0332211112221223200....02210', '03122222222212232200..003210', '.02111112221222222200003210.', '..0002222112232222222222210.', '.....000112233322222222210..', '......0002222332222211100...', '.....0010011113211232000....', '...00112000001321023200.....', '...03032000000320002220.....', '...000000...003200001100....', '...........01121000112210...', '..........000002100300130...', '............0.0030.0..000...', '............0...0...........'] },
+  { name: 'bird', hd: true, rows: ['..........oooooo.........', '........oobbbbbboo.......', '.......obbbbbbbbbbo......', '......obbbbbbbbbbbbo.....', '.....obbbbbbbbbbbbbbo....', '.....obbbbbbbbbbbbbbo....', '....obbboebbbbbbebbbbo...', '....obbbebeboobebebbbo...', '....obbbeeeobboeeebbbo...', '....obbboeboooobebbbbo...', '...ooobbbbboooobbbbboo...', '..obbboobbbboobbbbobbbo..', '.obbbbbboobbbbbboobbbbbo.', '.obbbbbbbboobboobbbbbbbo.', 'obbbbbbbbbbbbbbbbbbbbbbbo', 'obbbbbbbbbbbbbbbbbbbbbbbo', 'oobbbbbbbbbbbbbbbbbbbbbbo', '.obboobbbbbbbbbbbbbbebbo.', '..oooobbbbbbbbbbbbbbooo..', '.....obbbbbbbbbbbbbo.....', '......ooobbbbbbbbbo......', '.......ooobbbbbboo.......', '.........oooooooo........', '........oooo..oooo.......', '........oooo..oooo.......'], tone: ['..........000000.........', '........0023333200.......', '.......023333333320......', '......02333333333320.....', '.....0223333333333220....', '.....0223333333333220....', '....022210333333022220...', '....022203021120302220...', '....022200012210002220...', '....022310211112023220...', '...0112223211112222210...', '..023311222211222212330..', '.02333221122222211223330.', '.02333222211221122223330.', '0223322232222222232223320', '0222222233322223332222220', '0122222233333333332222220', '.02211222333333332220220.', '..000122222333322222000..', '.....022222222222220.....', '......0112222222220......', '.......00122222210.......', '.........01100110........', '........0110..0110.......', '........0000..0000.......'] },
+  { name: 'bug', hd: true, rows: ['.............ooooo...........', '..........ooobbbbbooo........', '........oobbbbbbooobbo.......', '.......obbbbbbboobbbbboo.....', '......obbbbbboobbbbbbbbbo....', '.....obbbbbboobbbbbbbbbbo....', '..oooebbbbboobbbbbbbbbbbbo...', '..obbobbbbobbobbbbbbbbbbbo...', '...obbobbbobbobbbbbbbbbbbbo..', '...oobobbbobobbbbbbbbbbbbbo..', '...oobobbbobobbbbbbbbbbbbbbo.', '...oobooooobobbbbbbbbbbbbbbo.', '..obobbbbboboeobbbbbbbbbbbbo.', '..oobbbbbbbbbbbobbbbbbbbbbbo.', '..oobbbbbbbbbbbbobbbbbbbbbbo.', '..obbbbbbbbbbbbbobbbbbbbbbo..', '..obbbbbbbbbbbbbbebbbbbbbbo..', '..obbbbbbbbbbbbbbebbbbbbbbo..', '..obebbbbbbbbbbbbebbbbbooo...', '..obeebbbbebebbbbeobooooeeo..', '..oobbbbbbeeebbbbeoooooobbo..', '.obebobbbbbbbbbbeooobbeobbbo.', '.obbebeooeebbbbobeoobbbeebbo.', 'obbooeebbebbbbebbbeeebbbeebbo', 'obboeoeeebbbeeebbbeoebbbeebbo', 'ooeoooooeeeeoooebbbeoebbeooo.', '..oooooooooooooebbbeoebboo...', '.....ooooooooooebbbeoooo.....', '.......oooooooooebboo........', '..............ooooo..........'], tone: ['.............00000...........', '..........00022232000........', '........00233332111220.......', '.......03333332113333200.....', '......0323333113322223220....', '.....02333331133333223320....', '..000023333113333332223220...', '..033123321331233333233320...', '...023122313212233233223220..', '...013122213122222222323220..', '...0131222131222223222232220.', '...0121111131222222222332220.', '..02122223121012222222222220.', '..01222333222221222232222220.', '..01233333223322122222222220.', '..0223333333322212223222220..', '..0223333333322220222222220..', '..0222233333222220222222220..', '..020232332222222022222110...', '..0200222203022220121111000..', '..0122222200022220111111220..', '.020212222222222011123012220.', '.022020110022221201122200220.', '02211002202222022300022200220', '03210100022200022201022200320', '0001111100001110222010220100.', '..000111111111102220102300...', '.....0011111111022201000.....', '.......00000001103200........', '..............00000..........'] },
+  { name: 'cat', hd: true, rows: ['..........ooo........oo...', '.........obbbo......obbo..', '.........obobboooooobbobo.', '........ooboobbbbbbbboobo.', '........ooboobbbbbbbbbobo.', '........obbobbbbbbbbbbbbo.', '........obbbbbbbbbbbbbbbo.', '........obbbbbbbbbbbbbbbo.', '........oobbbbbbbebbbbebo.', '........oobbbbbbebebbbbeo.', '........oobbbbbbeeebbbeebo', '.......ooobbbbbbbebbbbbbbo', '.....oobooobbbbbbbbbbobbbo', '..oooebboooobbbbbbbobbobbo', '.oobebbbooooooobbbbbbbbbo.', '.oboobbbbboooooooooooooo..', 'oobooobbbbbbbbbbbbbbbbo...', 'oooobbbbbbbbbbbbbbbbbbo...', '.ooobbbbobbbbbbbbbbbbbbo..', '.ooobbbbbobbbbbbbbbbbbbo..', '..ooobbbbobbbbbbbbbbbbbo..', '..oooobbooobbbbbbbbbobbo..', '...oooooooebbbbbbbbobbbo..', '...oeoooooeobbbbbeeobbbbo.', '....ooooooeeobbbbbeoobboo.', '......oooooooobobooooooo..', '.............ooooo........'], tone: ['..........000........00...', '.........02320......0230..', '.........0213300000022120.', '........01211323333321120.', '........01211233333333120.', '........02312233333333320.', '........02322233333333320.', '........02322233333333320.', '........01222232303333020.', '........01222222030222300.', '........012222220002330020', '.......0112222222023223220', '.....002111222222222212220', '..000022111122222221231220', '.012022211111112222222220.', '.02112222211111111111110..', '01211122222222222222220...', '01112222222222222222220...', '.01122221222233233333330..', '.01122222122333233333230..', '..0112222122233323332230..', '..0111221112233322221230..', '...011111102223322212330..', '...0011111012233300123320.', '....001111001223320112310.', '......000000012121000000..', '.............00000........'] },
+  { name: 'fish', hd: true, rows: ['............oooo...........', '...........obbbbo..........', '.........oobbbboo..........', '........obbbbbbbo..........', '........obbbbbboo..........', '.......obbbbbboboo.........', '......oebbbbbooobeo........', '....oobbbbbbbbbbobo.....oo.', '...obbbbbbbbbbbbboeo...obbo', '...obbbbbbbbbbbbbboo..obbbo', '..obbbbbbbbbbbbbbbboo.obbbo', '..obbbbbbbbbbbbbbbbboobbboo', '.oebbbbbbeebbbbbbbbbbbbboo.', '.oobbbbbbbebbbbbboobbbbboo.', 'obbbbbbbbeebbbbbbbbobbbboo.', 'obbbbbbbbbbbbbbbbbbobbobboo', 'ooooobbobbbbbbbobbboboobboo', '.obooooobbbbbbbobboboeooboo', '.oobbbobbbbbbbbboobooo.ooo.', '..oobbbobbbbbbbbbbooo......', '...oobobbbbbbobboooo.......', '....oooobbbooobbbo.........', '......ooooooooobbbo........', '.............ooboo.........', '..............ooo..........'], tone: ['............0000...........', '...........023220..........', '.........00232210..........', '........023322220..........', '........033222210..........', '.......03322221210.........', '......0033222111200........', '....002333332222120.....00.', '...02233333322222100...0220', '...02333333332222210..02220', '..0233333333322222210.02220', '..0333333333332222221032210', '.0033333300333222222222210.', '.0133333330333322112222210.', '02322233300333323321222210.', '022223233333332222212212210', '011112213333322122212112210', '.02111112333222122121001210', '.012221222222222112110.000.', '..0122212222222222110......', '...01212222221221100.......', '....00112221112220.........', '......0000000112220........', '.............01210.........', '..............000..........'] },
+  { name: 'snail', hd: true, rows: ['........ooooo...............', '......oobbbbboo.............', '....oobbbbbbbbboo......ooo..', '...obbbbbbbbbbbbooo...obboo.', '..obbbbbbbbbbbbobbbo.obbbbo.', '..obbbbbbbbbbbobbbbooobbebbo', '.obbbbbbbbbbbbobbebbooboeobo', '.obbbbbbbbbbbbeboeoboobbobbo', 'obbbbbbbbbbbbbebbobbo.obbbo.', 'obbbooobbbbbbbbebbbo...ooo..', 'obbobbbobbbbbbbbeeeo.ooo....', 'obobbbbbobbbbbbbbobo.o.o....', 'oboboobbbobbbbbbbobooo.o....', 'obeobbobbobbbbbooobbbboo....', 'obebobobbobbbboobobbbbbbo...', 'obbobbobbobbboobbbbbbbbbo...', '.obboobbbobboobbbbbbbbbbbo..', '.oobbbbbbobbobbbbbbbbbbbbbo.', '..obbbbbobbbobbbbbbbbbbbbbo.', '...obboobbbobbbbbbbbbbbbebo.', '..obeeebboobbbbbbbbebbbbeeo.', '.oobbbeeeebbbbbbbbbeebbbbbo.', '..oobbbbbbbbbbbbbbbbbbbbbo..', '...oooobbbbbbbbbbbbbbbbbbo..', '......ooooobbbbbbbbbbbbbo...', '...........ooobbbbbbbboo....', '..............oooooooo......'], tone: ['........00000...............', '......002333300.............', '....0023333333300......000..', '...0223333333333100...02310.', '..022233333333312320.023330.', '..02223333333312333101320330', '.022233333333213203311210130', '.022222233333202101310221320', '022222222333320221320.02220.', '02221112223322202220...000..', '02212331222222220000.000....', '02122333122222222120.0.0....', '0212113321222222212100.0....', '020122132122222111223200....', '0202121221222211212233220...', '0221221221222112222333330...', '.0221122212211223333333330..', '.01222222122122233333333320.', '..0222221222122233333333320.', '...022112221222233333333030.', '..0200022112222233303333000.', '.01222000022222223300333320.', '..012222222222222233333320..', '...00012222222222222322220..', '......0000022222222222220...', '...........0002222222200....', '..............00000000......'] },
+  { name: 'mouse', hd: true, rows: ['...ooo..................', '..obbbo.........oooo....', '.obbobbo.......obbbbo...', '.obbbobo......obbbbbbo..', 'oobbbobeoooooobobbbbbbo.', 'oobbboobbbbbbebobbbbbbo.', 'ooobbobbbbbbbobobbbbbbo.', '.oobobbbbbbbbboebbbbbbo.', '.ooebbbbbbbbbbboebbbbbo.', '..oebbbbbbbbbbboebbbbo..', '...obbbbbbbbbbboooooo...', '...oobbbbboebbbbeeoo....', '..obebbbbbeebbbbbo...ooo', '..obbboobbbbbbbbbo..ooo.', '..obbbeebbbbbbbbo..ooo..', '...obbbbbbbbbbbo...oo...', '....oeoooooooooo....o...', '.....oobbbbbbbbbo...ooo.', '.....obbbbbobbbbo...obo.', '....ooobbbobbbobbo.oobo.', '....obobbbobbobbbeoobo..', '.....oobbbboobbbbeobo...', '.....ooobbbbbbbbbooo....', '......ooobbbbbbbo.......', '.....ooboooeobbbo.......', '......ooo..obooo........', '............ooo.........'], tone: ['...000..................', '..02230.........0000....', '.0221220.......033220...', '.0222120......03222220..', '01222120000000312222220.', '01222113332220212222220.', '01122123333221212222220.', '.0121233333322102222220.', '.0102233333322210222220.', '..00333333333321022220..', '...032333332232111110...', '...01233331023220000....', '..0203333200332220...000', '..0323113222322220..010.', '..023200333222220..010..', '...0222222222220...00...', '....001111111110....0...', '.....012222222220...000.', '.....023322122220...020.', '....01132212321220.0120.', '....021222122122200120..', '.....0133221122220120...', '.....011332222222000....', '......01122222220.......', '.....012100012220.......', '......000..02110........', '............000.........'] },
+  { name: 'frog', hd: true, rows: ['....ooo...................', '...obbbooooooo............', '..obbbbbbbbbbboo..........', '..oebbbbbbbbbbbooo........', '.obebbbbboeeeebbobo...oo..', '.obebbbbbbboeoebobbo..obo.', '.ooebbbbbbeeebebbbbbo.obo.', '.obbbbbbbbeebbebbbbboobbbo', '.obbbbbbbboooebbbbbbbobbbo', 'obbbbbobbbbbbbbbbbbbbbbbbo', 'obbbbbbbbbbbbobbebbbbbbbbo', 'oboobbbbbbboobbebbbbbbbbbo', '.obbbbbbbeeooeeobbbbbbbboo', '..ooeeeeoooooobobbbbbbboo.', '....oeooooooobbbobobbbboo.', '....oeobbbbbbbbbooobbbbo..', '....ooebbbbbobbbooeobbbo..', '...oboeoobbebbbbooeeoooo..', '..obbooeeooebbbbeebbbbo...', '..obboeoooebbbbbeebbobo...', '...oooo...obbobooooooo....', '...........ooooo..........'], tone: ['....000...................', '...03220000000............', '..02322222233200..........', '..0022332332222100........', '.020223321000022120...00..', '.0202223233101021220..020.', '.01022222300020222220.030.', '.0233332220032022222102320', '.0233333321110222222213220', '02333312333223322222222220', '02333333333331220222222220', '02113333222112202222222220', '.0222222200110012222322210', '..00000011111121222233210.', '....001111111222121232210.', '....00122222222211122220..', '....01022222122211012220..', '...021011220233211001110..', '..032110011023320022320...', '..022100000233220023120...', '...0000...023121000000....', '...........00000..........'] },
+  { name: 'owl', hd: true, rows: ['..oo..............oo...', '.obbo............obo...', 'obobbo..oooooo..obbooo.', 'oboobboobbbbbboobboobo.', 'oboobbbbbbbbbbbbbboobo.', 'ooboobbbbbbbbbbbboobbo.', '.obbbbbbbbbbbbbbbbboo..', '..obbbbbbbbbbbbbbbo....', '..obbbebbbbbbbebbbbo...', '.obbbebebbbbbebebbboo..', '.obbeeeebbbbbeeeebbbo..', '.obbbeeebbbbbeeebbbbo..', '.oobbeebbeeebbeebbboo..', '.ooobbbbobobobbbbbo.o..', '..oobbbbbobobbbbbboo...', '...oobbbbbbobbbbooo..o.', '.....oebbobbobbeo...obo', '....oooooooooooo...obbo', '....obobbbbbbbbbo.obbo.', '...obbobbbbbbbboboobo..', '...obeobbbbbbbboebobo..', '...obebbbbbbbbboeo.o...', '....oeobbbbbbbboeo.....', '.....oobbbbbbbooo......', '......oobbbbbboo.......', '......oooooooooo.......', '.......ooo..ooo........'], tone: ['..00..............00...', '.0330............030...', '021320..000000..023100.', '0211330022222200331120.', '0211322233333222231120.', '0121122333333322211220.', '.02222332333333222200..', '..02222333333322220....', '..022202333332022220...', '.02220302222203022210..', '.02200002222200002220..', '.02220002222200022220..', '.01220022000220022200..', '.011222212121222220.0..', '..012222212122222210...', '...0022222212222100..0.', '.....002212212200...020', '....011111111110...0320', '....0312223322220.0320.', '...032122323322120120..', '...020123333332103020..', '...020223332232100.0...', '....00122332322100.....', '.....012222222110......', '......0122222210.......', '......0111001110.......', '.......000..000........'] },
 ];
 // ---------- levels and unlocks ----------
 const START_CRITTERS = [0, 3, 5]; // blob, bug, fish
@@ -364,10 +375,10 @@ const roomLabel = (room, tint) => ROOMS[room] + (TINTS[tint] ? ' ' + TINTS[tint]
 // ---------- Find mode: critters already hidden in wide scenes you scroll through ----------
 const SCENES = { house: { img: 'scene_house', name: 'House' }, backyard: { img: 'scene_backyard', name: 'Backyard' }, beach: { img: 'scene_beach', name: 'Beach' } };
 const FIND_SETS = [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
-const FIND_AI = { // how the AI hides the critters in each set; none of them is obvious
-  easy:   { sizes: [1],      tries: 30,  pick: [0.25, 0.55], paint: 'photo', refine: 2 },
-  medium: { sizes: [0.5, 1], tries: 60,  pick: [0, 0.06],  paint: 'photo', refine: 24 },
-  hard:   { sizes: [0.5],    tries: 250, pick: [0, 0.004], paint: 'smart', refine: 200 },
+const FIND_AI = { // how the AI hides the critters in each set; none of them is obvious. hd: the 32x32 critters, 'scene': drawn in the scene's style
+  easy:   { hd: true, sizes: [1], tries: 30,  pick: [0.2, 0.5],  paint: 'scene', ink: 0.9,  flat: 0.3, refine: 6 },
+  medium: { hd: true, sizes: [1], tries: 80,  pick: [0, 0.06],   paint: 'scene', ink: 0.4,  refine: 24 },
+  hard:   { hd: true, sizes: [1], tries: 300, pick: [0, 0.004],  paint: 'scene', ink: 0.12, refine: 300 },
 };
 const FIND = [
   { set: 0, scene: 'backyard', tint: 'day',    n: 4, sec: 60, extra: 5, seed: 11 },
@@ -430,9 +441,10 @@ const SPECIES = SPECIES_DEFS.map(s => {
   const h = s.rows.length, w = s.rows[0].length;
   if (s.rows.some(r => r.length !== w)) throw new Error('bad critter rows: ' + s.name);
   const px = [], grid = new Int16Array(w * h).fill(-1);
-  s.rows.forEach((r, y) => { for (let x = 0; x < w; x++) if (r[x] !== '.') { grid[y * w + x] = px.length; px.push({ x, y, role: r[x] }); } });
-  return { name: s.name, w, h, px, grid };
+  s.rows.forEach((r, y) => { for (let x = 0; x < w; x++) if (r[x] !== '.') { grid[y * w + x] = px.length; px.push({ x, y, role: r[x], tone: s.tone ? +s.tone[y][x] : r[x] === 'b' ? 2 : r[x] === 'o' ? 1 : 0 }); } });
+  return { name: s.name, hd: !!s.hd, w, h, px, grid };
 });
+const PLAY_SPECIES = SPECIES.map((S, i) => i).filter(i => !SPECIES[i].hd), HD_SPECIES = SPECIES.map((S, i) => i).filter(i => SPECIES[i].hd);
 const NEUTRAL = { o: '#4b5563', b: '#c9cfd6', e: '#1d2228' };
 function neutralSprite(sp) {
   const S = SPECIES[sp], c = document.createElement('canvas'); c.width = S.w; c.height = S.h;
@@ -619,7 +631,7 @@ function camoMap(im) {
 function overlaps(a, b, gap) { return a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap; }
 // how the bot paints: 'flat' = one average colour, 'photo' = the photo colour under each sprite pixel,
 // 'smart' = photo colour corrected for the light/shade so the shaded result matches the photo
-function botPaint(c, style) {
+function botPaint(c, style, cfg = {}) {
   const im = round.img, d = im.data, S = SPECIES[c.sp], s = c.s, sh = shadeGrid(c);
   const under = S.px.map(p => {
     const [ox, oy] = orient(c, p.x, p.y), X = clamp(c.x + ox * s + (s >> 1), 0, im.w - 1), Y = clamp(c.y + oy * s + (s >> 1), 0, im.h - 1), o = (Y * im.w + X) * 4;
@@ -629,7 +641,25 @@ function botPaint(c, style) {
     const m = [0, 1, 2].map(j => Math.round(under.reduce((t, a) => t + a[j], 0) / under.length));
     c.paint = S.px.map(p => p.role === 'e' ? m.map(v => Math.round(v * 0.55)) : m.slice());
   } else if (style === 'smart') c.paint = under.map((col, i) => col.map(v => clamp(Math.round(v / sh.f[i]), 0, 255)));
+  else if (style === 'scene') c.paint = scenePaint(c, under, sh, cfg.ink === undefined ? 0.8 : cfg.ink, cfg.flat || 0);
   else c.paint = under;
+}
+// Find mode: the critter is drawn like the scene's own pixel art. Each species has a 4-step tone map taken from its
+// PixelLab sprite (0 outline, 1 shadow, 2 body, 3 highlight). The colours come from a ramp built on the spot it hides on:
+// outline = a dark version of the local colour pulled toward the darkest colour nearby (the scene's own ink), and so on.
+// ink 0..1: how much of that styling shows (vs plain camouflage). flat 0..1: flat pixel-art fill vs the spot's texture.
+function scenePaint(c, under, sh, ink, flat) {
+  const im = round.img, d = im.data, S = SPECIES[c.sp], s = c.s, { w, h } = dims(c);
+  let dark = [0, 0, 0], dl = 1e9;
+  const x0 = Math.max(0, c.x - 2 * s), y0 = Math.max(0, c.y - 2 * s), x1 = Math.min(im.w, c.x + w + 2 * s), y1 = Math.min(im.h, c.y + h + 2 * s);
+  for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const o = (y * im.w + x) * 4, L = 0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2]; if (L < dl) { dl = L; dark = [d[o], d[o + 1], d[o + 2]]; } }
+  const mean = [0, 1, 2].map(j => under.reduce((t, a) => t + a[j], 0) / under.length);
+  const mix = (a, b, t) => a.map((v, j) => v + (b[j] - v) * t), mul = (a, k) => a.map(v => v * k);
+  return S.px.map((p, i) => {
+    const base = mix(under[i], mean, flat);
+    const styled = p.tone === 0 ? mix(mul(base, 0.42), dark, 0.35) : p.tone === 1 ? mul(base, 0.74) : p.tone === 2 ? base : mix(mul(base, 1.1), [255, 248, 230], 0.12);
+    return mix(under[i], styled, ink).map(v => clamp(Math.round(v / sh.f[i]), 0, 255));
+  });
 }
 // the bot tries sizes, poses and spots, paints each idea in its head, scores how hidden it would be, keeps a good one
 // The AI: for each critter it tries sizes, poses and spots (each critter gets its own zone so they spread
@@ -641,15 +671,15 @@ function botHide(owner, count, cfgOrLevel, rng) {
   const zones = Array.from({ length: count }, (_, i) => i).sort(() => R() - 0.5), zw = im.w / count, made = [];
   const free = c => { const d = dims(c); return c.x >= 0 && c.y >= 0 && c.x + d.w <= im.w && c.y + d.h <= im.h && !boxes.some(b => overlaps({ x: c.x, y: c.y, w: d.w, h: d.h }, b, 3 * im.k)); };
   for (let n = 0; n < count; n++) {
-    const sp = Math.floor(R() * SPECIES.length), ideas = [], z0 = zones[n] * zw;
+    const pool = B.hd ? HD_SPECIES : PLAY_SPECIES, sp = pool[Math.floor(R() * pool.length)], ideas = [], z0 = zones[n] * zw;
     for (const mult of B.sizes) for (let t = 0; t < 2; t++) {
       const c = newCritter(sp, owner);
-      c.s = Math.max(1, Math.round(im.k * mult)); c.rot = Math.floor(R() * 4); c.flip = R() < 0.5;
+      c.s = SPECIES[sp].hd ? 1 : Math.max(1, Math.round(im.k * mult)); c.rot = Math.floor(R() * 4); c.flip = R() < 0.5;
       const { w, h } = dims(c); if (w > im.w || h > im.h) continue;
       for (let i = 0; i < B.tries; i++) {
         c.x = Math.floor(clamp(z0 + R() * zw - w / 2, 0, im.w - w)); c.y = Math.floor(R() * (im.h - h + 1));
         if (!free(c)) continue;
-        botPaint(c, B.paint);
+        botPaint(c, B.paint, B);
         ideas.push({ x: c.x, y: c.y, s: c.s, rot: c.rot, flip: c.flip, h: hidOf(c, std) });
       }
     }
@@ -658,7 +688,7 @@ function botHide(owner, count, cfgOrLevel, rng) {
     const lo = Math.floor(B.pick[0] * ideas.length), hi = Math.max(lo + 1, Math.ceil(B.pick[1] * ideas.length));
     const best = ideas[lo + Math.floor(R() * (Math.min(hi, ideas.length) - lo))];
     const c = newCritter(sp, owner); Object.assign(c, { x: best.x, y: best.y, s: best.s, rot: best.rot, flip: best.flip, placed: true });
-    botPaint(c, B.paint);
+    botPaint(c, B.paint, B);
     let score = hidOf(c, std);
     for (let r = 0; r < (B.refine || 0); r++) { // hill-climb: small moves and pose changes
       const keep = { x: c.x, y: c.y, rot: c.rot, flip: c.flip, paint: c.paint };
@@ -666,7 +696,7 @@ function botHide(owner, count, cfgOrLevel, rng) {
       if (k < 0.7) { c.x += Math.round((R() * 2 - 1) * 3) * step; c.y += Math.round((R() * 2 - 1) * 3) * step; }
       else if (k < 0.9) c.rot = (c.rot + 1 + Math.floor(R() * 3)) % 4; else c.flip = !c.flip;
       if (!free(c)) { Object.assign(c, keep); continue; }
-      botPaint(c, B.paint);
+      botPaint(c, B.paint, B);
       const sc = hidOf(c, std);
       if (sc > score) score = sc; else Object.assign(c, keep);
     }
@@ -724,7 +754,8 @@ function hidOf(c, std) {
   }
   const contrast = n ? sum / n : 0, { w, h } = dims(c);
   const busy = std(c.x - 2 * s, c.y - 2 * s, w + 4 * s, h + 4 * s);
-  return 1 / (1 + (contrast / 25) * (s / im.k) / (1 + busy / 25));
+  const S = SPECIES[c.sp], size = S.hd ? Math.sqrt(S.px.length / 100) * s / im.k : s / im.k; // hd sprites: about 0.7 of a normal critter
+  return 1 / (1 + (contrast / 25) * size / (1 + busy / 25));
 }
 function hiddenness() { const std = camoMap(round.img); return round.critters.map(c => hidOf(c, std)); }
 
@@ -747,8 +778,8 @@ function seg(el, items, cur, onPick) {
 }
 function buildSetup() {
   const owned = unlockedCritters(), meet = $('meet'); meet.innerHTML = '';
-  SPECIES.forEach((S, i) => { const c = neutralSprite(i); c.style.width = S.w * 3 + 'px'; c.title = S.name; if (!owned.has(i)) { c.style.opacity = '.2'; c.title += ' (locked)'; } meet.appendChild(c); });
-  $('collLabel').textContent = 'Your critters · ' + owned.size + ' of ' + SPECIES.length;
+  PLAY_SPECIES.forEach(i => { const S = SPECIES[i], c = neutralSprite(i); c.style.width = S.w * 3 + 'px'; c.title = S.name; if (!owned.has(i)) { c.style.opacity = '.2'; c.title += ' (locked)'; } meet.appendChild(c); });
+  $('collLabel').textContent = 'Your critters · ' + owned.size + ' of ' + PLAY_SPECIES.length;
   const won = progress.stars.filter(x => x > 0).length, stars = progress.stars.reduce((a, b) => a + b, 0);
   const fdone = progress.find.filter(x => x > 0).length, fstars = progress.find.reduce((a, b) => a + b, 0);
   $('findHint').textContent = fdone + ' of ' + FIND.length + ' cleared';
@@ -908,8 +939,8 @@ function finishHide() {
 }
 function buildTray() {
   const tray = $('tray'); tray.innerHTML = ''; const owned = unlockedCritters();
-  SPECIES.forEach((S, sp) => {
-    const slot = document.createElement('div'); slot.className = 'slot'; slot.dataset.sp = sp;
+  PLAY_SPECIES.forEach(sp => {
+    const S = SPECIES[sp], slot = document.createElement('div'); slot.className = 'slot'; slot.dataset.sp = sp;
     const sc = neutralSprite(sp); sc.style.width = S.w * 2.4 + 'px'; slot.appendChild(sc);
     if (!owned.has(sp)) { slot.classList.add('locked'); slot.insertAdjacentHTML('beforeend', LOCK_SVG); slot.title = 'Unlock in Levels'; }
     tray.appendChild(slot);

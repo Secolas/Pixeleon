@@ -29,8 +29,10 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
 To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes_pixellab.py /tmp/sc [house|backyard|beach]`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
 
 ## Rules (keep in sync with README)
-- **Critters:** `SPECIES` has 10 (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl).
-  - Their shapes are PixelLab 16×16 sprites (`tests/fixtures/critters/`, made by `make_critters_pixellab.py`) converted to `SPECIES_DEFS` rows: `o` outline/shade, `b` body, `e` eyes and dark lines.
+- **Critters:** `SPECIES` has 10 playable ones (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl) = `PLAY_SPECIES`, then the same 10 again as `hd: true` 32×32 sprites (10–19) = `HD_SPECIES`, used only by Find.
+  - Their shapes are PixelLab 16×16 sprites (`tests/fixtures/critters/`, made by `make_critters_pixellab.py`) converted to `SPECIES_DEFS` rows: `o` outline/shade, `b` body, `e` eyes and dark lines, plus a `tone` map (0 outline, 1 shadow, 2 body, 3 highlight).
+  - Find critters (`hd`): PixelLab 32×32 sprites (`critters/*32.png`) drawn at s = 1, one pixel per scene pixel, so they match the scenes' pixel art. The bot paints them with `paint: 'scene'` (`scenePaint`): colours from the spot under each pixel, styled by the tone map (outline pulled toward the darkest local colour). `ink` = how much of that styling shows, `flat` = flat fill vs the spot's texture. `hidOf` counts an hd critter as √(px/100) × s / k in size.
+  - Tray, collection and unlocks only use `PLAY_SPECIES`.
   - They start as `WHITE` (o/b/e greys) and are static.
   - Each is `{sp, owner, x, y, s, rot 0-3, flip, paint[rgb per sprite pixel]}`. Sizes S/M/L = k × 0.5/1/1.5.
 - **Unlocks:** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
@@ -73,7 +75,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 - **Bot:**
   - `botHide(owner, count, cfgOrLevel, rng)` gives each critter its own zone across the width. It tries sizes × poses × spots, paints each idea (photo / smart), scores it with `hidOf`, and picks from the `pick` share.
   - It then hill-climbs `refine` times: it nudges position, rotation or flip and keeps any change that scores higher.
-  - Measured hiddenness: Vs Bot Easy ~0.78, Normal ~0.96, Hard ~0.98. Find Easy 0.70, Medium 0.87, Hard 0.96 (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
+  - Measured hiddenness: Vs Bot Easy ~0.78, Normal ~0.96, Hard ~0.98. Find Easy 0.70, Medium 0.88, Hard 0.96 (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
   - `planBotSeek` turns hiddenness into find times and misses.
 - **Game clock:** `clock` (ms). `__blend.skip(ms)` is for tests only.
 - **Storage:** settings in `localStorage['blendIn.v5']` and progress in `blendIn.progress`, both inside try/catch.

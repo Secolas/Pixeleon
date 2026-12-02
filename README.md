@@ -16,9 +16,11 @@ The critters are already hidden and painted by the AI inside **one big, cluttere
 
 | Set | Levels | Scenes | Critters | Time | Shots | How well hidden |
 |---|---|---|---|---|---|---|
-| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted with the scene's colours (avg 0.70) |
-| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | smaller sizes, better spots (avg 0.87) |
-| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | the AI's best spots and shading (avg 0.96) |
+| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | drawn in the scene's pixel style, clear outlines (avg 0.70) |
+| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | fainter outlines, better spots (avg 0.88) |
+| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | almost no outline, the AI's best spots (avg 0.96) |
+
+In Find the critters are 32 × 32 PixelLab sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The AI colours each one from the spot it hides on, with its own shading and outline in the scene's darkest local colour.
 
 Scenes:
 - **House:** one open-plan home: a living room with sofa, bookshelves and posters, a dining table, then the kitchen with stove, hood and fridge.
