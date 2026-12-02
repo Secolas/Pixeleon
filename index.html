@@ -373,6 +373,43 @@ const FIND = [
 ];
 const findCode = i => FIND_SETS[FIND[i].set].name + ' ' + (FIND.slice(0, i + 1).filter(f => f.set === FIND[i].set).length);
 const sceneLabel = (sc, tint) => SCENES[sc].name + (TINTS[tint] ? ' ' + TINTS[tint].label : '');
+// Each Find scene has its own hazard while you seek. power: Easy 0.6, Medium 0.8, Hard 1.
+const HAZARDS = {
+  beach:    { name: 'Sunset', info: 'The sun is going down: the beach gets darker every second, so hurry.' },
+  house:    { name: 'Power cuts', info: 'The lights go out every 5 seconds, and for longer as time runs out.' },
+  backyard: { name: 'Windy', info: 'Gusts of wind blow leaves across the yard every few seconds.' },
+};
+const HAZARD_POWER = [0.6, 0.8, 1];
+const HOUSE_CYCLE = 5000, GUST_CYCLE = 6000, GUST_MS = 2600;
+function hazardState(now) { // what the hazard is doing right now: { kind, dark 0-1, gust 0-1 (-1 = no gust) }
+  const H = round && round.hazard;
+  if (!H || mode !== 'seek') return null;
+  const t = Math.max(0, now - round.seekStart), el = clamp(t / round.seekMs, 0, 1), P = H.power;
+  if (H.kind === 'beach') return { kind: H.kind, dark: Math.round(el * 0.85 * P * 20) / 20, gust: -1 };
+  if (H.kind === 'house') {
+    const off = (600 + 700 * P) * (1 + el), c = t % HOUSE_CYCLE, out = t >= HOUSE_CYCLE - off && c >= HOUSE_CYCLE - off;
+    const flick = out && c - (HOUSE_CYCLE - off) < 160 && Math.floor(c / 40) % 2; // a quick flicker as the power dies
+    return { kind: H.kind, dark: out && !flick ? 0.93 : 0, gust: -1 };
+  }
+  const c = (t + GUST_CYCLE - 3000) % GUST_CYCLE; // first gust after 3 s
+  return { kind: H.kind, dark: 0, gust: t >= 3000 && c < GUST_MS ? c / GUST_MS : -1 };
+}
+const LEAF_COLS = ['#3f7a35', '#5c9a3c', '#7fae45', '#a8742c', '#c8902f', '#6b4a24'];
+function drawHazard(now) {
+  const st = hazardState(now); if (!st) return;
+  const W = cv.width, Hh = cv.height, k = round.img.k;
+  if (st.dark > 0) { ctx.fillStyle = st.kind === 'beach' ? `rgba(10,14,44,${st.dark})` : `rgba(6,6,10,${st.dark})`; ctx.fillRect(0, 0, W, Hh); }
+  if (st.gust >= 0) { // leaves blow left to right over the whole scene; the gust builds up and dies down
+    const P = round.hazard.power, n = Math.round(1100 * P * Math.sin(Math.PI * st.gust)), t = now - round.seekStart;
+    for (let i = 0; i < n; i++) {
+      const r1 = ((i * 2654435761) >>> 0) / 4294967296, r2 = ((i * 2246822519 + 7) >>> 0) / 4294967296, r3 = ((i * 3266489917 + 13) >>> 0) / 4294967296;
+      const x = Math.round(((r1 * (W + 60) + t * (0.35 + r3 * 0.35)) % (W + 60)) - 30), y = Math.round(r2 * Hh + Math.sin(t / 260 + i * 1.7) * 3 * k);
+      const w = (3 + Math.floor(r3 * 3)) * k; // a pixel leaf: narrow top row, full middle row, narrow dark bottom row
+      ctx.fillStyle = LEAF_COLS[i % LEAF_COLS.length]; ctx.fillRect(x + k, y, w - 2 * k, k); ctx.fillRect(x, y + k, w, k);
+      ctx.fillStyle = '#2a3a1c'; ctx.fillRect(x + k, y + 2 * k, w - 2 * k, k);
+    }
+  }
+}
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const SPECIES = SPECIES_DEFS.map(s => {
   const h = s.rows.length, w = s.rows[0].length;
@@ -1077,7 +1114,7 @@ function startSeek(botSeeks) {
   mode = botSeeks ? 'botSeek' : 'seek'; audio();
   round.z = 1; round.zx = 0; round.zy = 0; round.misses = 0; round.hints = 0; round.hintAt = clock + HINT_MS;
   $('hintBtn').classList.toggle('hidden', game.kind !== 'find');
-  $('seekHint').textContent = game.kind === 'find' ? 'Drag or tap the map strip to look around. Look for light edges and little shadows.' : 'Look for faint edges and shadows. Drag to look around when zoomed.';
+  $('seekHint').textContent = game.kind === 'find' ? HAZARDS[FIND[game.fi].scene].name + ': ' + HAZARDS[FIND[game.fi].scene].info : 'Look for faint edges and shadows. Drag to look around when zoomed.';
   $('seekTools').classList.toggle('hidden', botSeeks); $('seekHint').classList.toggle('hidden', botSeeks);
   round.seekStart = clock; round.seekMs = round.seekMs || SEEK_MS; round.shots = round.critters.length + (round.extraShots !== undefined ? round.extraShots : EXTRA_SHOTS); round.lastTickSec = 99; round.endLeft = undefined; round.res = null;
   round.critters.forEach(c => { c.found = false; });
@@ -1298,7 +1335,7 @@ function startFind(i) {
   audio();
   const F = FIND[i];
   game = { kind: 'find', fi: i, players: [{ name: 'You', score: 0 }], round: 0, total: 1, vsBot: false, level: 'normal', detail: 'scene', results: [] };
-  round = { seeker: 0, hiders: [], hi: 0, img: null, critters: [], drag: null, sel: null, view: 'seek', seekMs: F.sec * 1000, extraShots: F.extra, per: F.n };
+  round = { seeker: 0, hiders: [], hi: 0, img: null, critters: [], drag: null, sel: null, view: 'seek', seekMs: F.sec * 1000, extraShots: F.extra, per: F.n, hazard: { kind: F.scene, power: HAZARD_POWER[F.set] } };
   $('t1').textContent = 'Loading ' + sceneLabel(F.scene, F.tint) + '…';
   roomImage(SCENES[F.scene].img).then(img => {
     const pix = pixelate(img, img.naturalWidth || img.width, img.naturalHeight || img.height, 'scene', TINTS[F.tint]);
@@ -1315,7 +1352,7 @@ function findIntro() {
   $('passLead').textContent = 'Somewhere in the';
   $('passName').textContent = sceneLabel(F.scene, F.tint);
   $('passRole').textContent = F.n + ' critters hidden';
-  $('passInfo').textContent = 'Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Hints recharge every 20 s. Find them all with no misses and no hints for 3 stars.';
+  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Hints recharge every 20 s. Find them all with no misses and no hints for 3 stars.';
   $('passScores').closest('.card').classList.add('hidden');
   show('pass');
 }
@@ -1361,6 +1398,7 @@ function render(now) {
     drawCritter(frameBuf, c);
   });
   ctx.putImageData(frameImg, 0, 0);
+  drawHazard(now);
   const box = (c, color, gapK, dashed) => {
     const { w, h } = dims(c), m = gapK * k, t = Math.max(1, k >> 1), x0 = c.x - m, y0 = c.y - m, W = w + 2 * m, H = h + 2 * m;
     ctx.fillStyle = color;
@@ -1466,6 +1504,7 @@ window.__blend = {
   hideLeft() { return round && mode === 'hide' ? Math.max(0, round.hideEnd - clock) : 0; },
   result() { return round ? round.res || null : null; },
   hiddenness() { return round && round.img ? hiddenness() : []; },
+  hazard() { return hazardState(clock); },
   skip(ms) { testClock.skip += ms; }, // test-only: fast-forward the game clock
   get progress() { return JSON.parse(JSON.stringify(progress)); },
   unlocked() { return [...unlockedCritters()].sort((a, b) => a - b); },
