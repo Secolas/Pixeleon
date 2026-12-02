@@ -671,7 +671,8 @@ function botHide(owner, count, cfgOrLevel, rng) {
   const zones = Array.from({ length: count }, (_, i) => i).sort(() => R() - 0.5), zw = im.w / count, made = [];
   const free = c => { const d = dims(c); return c.x >= 0 && c.y >= 0 && c.x + d.w <= im.w && c.y + d.h <= im.h && !boxes.some(b => overlaps({ x: c.x, y: c.y, w: d.w, h: d.h }, b, 3 * im.k)); };
   for (let n = 0; n < count; n++) {
-    const pool = B.hd ? HD_SPECIES : PLAY_SPECIES, sp = pool[Math.floor(R() * pool.length)], ideas = [], z0 = zones[n] * zw;
+    const all = B.hd ? HD_SPECIES : PLAY_SPECIES, fresh = all.filter(i => !made.some(c => c.sp === i)), pool = fresh.length ? fresh : all; // no repeats while there are species left
+    const sp = pool[Math.floor(R() * pool.length)], ideas = [], z0 = zones[n] * zw;
     for (const mult of B.sizes) for (let t = 0; t < 2; t++) {
       const c = newCritter(sp, owner);
       c.s = SPECIES[sp].hd ? 1 : Math.max(1, Math.round(im.k * mult)); c.rot = Math.floor(R() * 4); c.flip = R() < 0.5;
