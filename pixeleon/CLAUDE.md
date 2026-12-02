@@ -1,0 +1,77 @@
+# Pixeleon: notes for Claude
+
+Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the test hook `window.__blend` keep the old name on purpose, so saved progress isn't lost.
+
+## Files
+- `index.html`: the whole game. The first `<script>` holds `window.BLEND_ROOMS = [{id, name, src}]`: the 6 built-in rooms as base64 JPEGs, plus 3 wide Find scenes (`scene_house`, `scene_backyard`, `scene_beach`) as base64 PNGs (one very long line, so don't edit it by hand; regenerate it instead). The second `<script>` is the game. There are no frameworks and no external requests.
+- `tests/smoke.js`: Playwright smoke test at 390x844. It uses `__blend.skip(ms)` to fast-forward timers. It covers:
+  - **Removed features stay gone:** no file inputs, camera or selfie UI.
+  - **Party (3 players):** room picker. Locked critters can't be dragged. BEN uses every paint tool and pose, and each result is asserted, including the mixed eyedropper. Every critter pixel is checked against paint × shading. CY can't see BEN's critters and times out.
+  - **Seek:** shots, a miss costs a shot, zoom, finds, then the scores.
+  - **Levels:**
+    - Level 2 starts locked.
+    - L1 is won with 3 stars, unlocking the cat and opening L2.
+    - L2 is lost: no unlock, and L3 stays locked.
+    - Progress survives a reload.
+  - **Find:**
+    - There are 15 levels, and Easy 2 starts locked.
+    - The scene is wider than the screen. A drag scrolls it and doesn't cost a shot.
+    - The map strip brings each critter on screen. Finding all 4 gives 3 stars.
+    - A retry gives the same layout. The hint recharges after 20 s.
+    - A timeout gives 0 stars, but the best stars are kept. Easy 2 then opens.
+    - The Easy critters' hiddenness is ≥ 0.6.
+  - **Always:** no page errors and no external requests.
+- `tests/screenshots.js`: writes `tests/shots/`.
+- `tests/fixtures/`: the room JPEGs (`living`, `kitchen`, `garden`, `bedroom`, `library`, `beach`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_rooms.py` / `make_living_room.py` make the rooms. `make_scenes.py` draws the scenes as native 1024×384 pixel art, one continuous place each, with seeded clutter. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
+
+To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes.py /tmp/sc`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
+
+## Rules (keep in sync with README)
+- **Critters:** `SPECIES` has 10 (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl).
+  - They start as `WHITE` (o/b/e greys) and are static.
+  - Each is `{sp, owner, x, y, s, rot 0-3, flip, paint[rgb per sprite pixel]}`. Sizes S/M/L = k × 0.5/1/1.5.
+- **Unlocks:** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
+- **Levels:** `LEVELS` = 9 entries `{room, tint, bot, reward?}`. `TINTS` (day/night/sunset) multiply and add RGB before the palette step in `pixelate`.
+  - `levelOpen(i)` = i is 0 or the previous level has stars.
+  - A level is a 2-round game, players [You, Bot]. Round 0: the bot hides and you seek. Round 1: you hide and the bot seeks.
+  - `levelStars()`: 0 if you didn't score more than the bot. Otherwise 1, +1 if you found everything, +1 if the bot found at most 1 of yours.
+  - `progress = {stars[9]}` is stored in `localStorage['blendIn.progress']`.
+- **Party:**
+  - The seeker picks from `partyRooms()`: `PARTY_ROOMS` (living, kitchen, garden, by day) plus the room and tint of every open level.
+  - Hide rules (`hideRules`): 1 hider → 3 critters / 145 s; 2 → 2 / 110 s; 3 → 1 / 75 s.
+- **Find mode:**
+  - `FIND` = 15 entries `{set, scene, tint, n, sec, extra, seed}`. `FIND_SETS` are Easy/Medium/Hard, and `FIND_AI[set]` is the hiding config.
+  - `startFind(i)` pixelates the scene with `SCENE_DETAIL` (1024×384, k 3, 64 colours, F 1, so the pixel art stays crisp; the detail key is 'scene'), then `botHide(-1, n, FIND_AI, seeded(seed))`. It's deterministic: the same level gives the same layout.
+  - `findOpen(i)` = i is 0 or the previous level has stars. `progress.find[15]`.
+  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses and no hints.
+  - Hint: `HINT_MS` 20 s. A `fx` 'hint' ring sits around (not on) one unfound critter, and the view pans there.
+- **Seek:** `SEEK_MS` 30 s (Find uses `round.seekMs`), shots = critters + `EXTRA_SHOTS` (3), and only misses cost a shot. Hit pad = 2 × k.
+- **Score:** hiders get 2 per survivor. The seeker gets found + floor(msLeft/5000) when everything is found.
+
+## Architecture
+- **Modes:**
+  - Party: `setup → passPhoto → photo (room picker) → (passHide → hide)×hiders → passSeek → seek|botSeek → reveal → result → … → final`.
+  - Levels: `setup → levels → (round ×2) → levelEnd`.
+  - Find: `setup → levels (Find tab) → passSeek (intro) → seek → result → levelEnd`.
+  - `game.kind` is 'party', 'level' or 'find'. `game.results` collects each round's `res`.
+- **Rooms:** `roomImage(id)` decodes the embedded JPEG once (cached promise). `thumb()` draws tinted previews. `loadRoom(room, tint)` pixelates and goes on to the hiders.
+- **Geometry:** `orient` / `unorient` / `dims` / `eachPixel` / `idxAt`.
+- **Paint view:** `#zoom` crops `round.reg` from `#cv`. `paintAt`: brush/big/erase while dragging, fill = a 4-way flood, pick = `mixAt` (a 3x3 average).
+- **Fairness:** `shadeGrid` gives the light/shade factors and shadow cells, `SHADE[detail]` sets their strength, and `drawCritter` applies them. `outline()` draws the reveal outlines.
+- **View:** `fit()` sets `view.base`. A wide scene fills the height, and anything else fits the screen. `applyZoom()` sizes `#cv`, clamps `round.zx/zy` and translates it. `zoomTo(z)` keeps the centre where it is.
+  - The map strip (`#minimap`, `buildMinimap` / `drawMinimap` / `miniJump`) shows only when the scene is wider than the screen.
+- **Seeker tools:** taps fire on pointer up. A drag pans whenever `pannable()` (a wide scene or zoomed in at 2.5x). There's no peek, on purpose.
+- **Bot:**
+  - `botHide(owner, count, cfgOrLevel, rng)` gives each critter its own zone across the width. It tries sizes × poses × spots, paints each idea (photo / smart), scores it with `hidOf`, and picks from the `pick` share.
+  - It then hill-climbs `refine` times: it nudges position, rotation or flip and keeps any change that scores higher.
+  - Measured hiddenness: Vs Bot Easy ~0.78, Normal ~0.96, Hard ~0.98. Find Easy 0.79, Medium 0.87, Hard 0.96.
+  - `planBotSeek` turns hiddenness into find times and misses.
+- **Game clock:** `clock` (ms). `__blend.skip(ms)` is for tests only.
+- **Storage:** settings in `localStorage['blendIn.v5']` and progress in `blendIn.progress`, both inside try/catch.
+- **Test hooks:** `window.__blend` (mode, view, players, roles, progress, unlocked(), levels, resetProgress(), image(), critters(), shading(), botTrial(), skip()…).
+
+## Main menu
+`#menuBtn` is fixed top right on every screen except setup. One tap on final/levels/levelEnd, and two taps (within 2.5 s) mid-game. `goMenu()` resets the game.
+
+## Style
+Neutral light grey, a dark primary button and one blue accent (`--accent`). Stars use a gold `#e0a100`.

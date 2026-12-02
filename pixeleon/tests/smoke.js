@@ -1,0 +1,323 @@
+// Pixeleon smoke test (v6: Find mode with wide scenes, built-in rooms, level path, unlocks).  Run: node tests/smoke.js
+// 390x844 phone viewport. Uses __blend.skip(ms) to fast-forward the game clock instead of waiting.
+// Part 1, Party (3 players): the seeker picks a built-in room. Locked critters can't be used.
+//   BEN paints with every tool and pose, and every critter pixel is checked against paint x shading.
+//   CY times out. The seeker uses zoom, a miss costs a shot, then the scores.
+// Part 2, Levels: level 2 starts locked. Win level 1 (3 stars) and unlock the cat. Then lose level 2:
+//   no unlock and level 3 stays locked. Progress survives a reload. No file inputs, camera or selfie exist.
+const path = require('path');
+const assert = require('assert');
+function loadPlaywright() {
+  try { return require('playwright'); } catch (e) {}
+  const root = require('child_process').execSync('npm root -g').toString().trim();
+  return require(path.join(root, 'playwright'));
+}
+const { chromium } = loadPlaywright();
+const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
+
+async function dropSticker(page, sp, fx, fy) {
+  const box = await page.locator('#cv').boundingBox(), s = await page.locator('#tray .slot').nth(sp).boundingBox();
+  await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2); await page.mouse.down();
+  await page.mouse.move(box.x + fx * box.width, box.y + fy * box.height, { steps: 8 }); await page.mouse.up();
+}
+async function clickImage(page, x, y) {
+  const box = await page.locator('#cv').boundingBox(), w = await page.evaluate(() => __blend.image().w), sc = box.width / w;
+  await page.mouse.click(box.x + (x + 0.5) * sc, box.y + (y + 0.5) * sc);
+}
+async function clickZoom(page, X, Y) { // image coords -> click inside the zoomed paint view
+  const z = await page.locator('#zoom').boundingBox(), reg = await page.evaluate(() => __blend.region), sc = z.width / reg.R;
+  await page.mouse.click(z.x + (X - reg.x + 0.5) * sc, z.y + (Y - reg.y + 0.5) * sc);
+}
+async function tapCritter(page, c) {
+  const sp = (await page.evaluate(() => __blend.species))[c.sp], odd = c.rot % 2 === 1;
+  const w = (odd ? sp.h : sp.w) * c.s, h = (odd ? sp.w : sp.h) * c.s;
+  await clickImage(page, c.x + Math.floor(w / 2), c.y + Math.floor(h / 2));
+}
+// image position of sprite pixel #idx of critter c (top-left image pixel of that sprite pixel)
+function spritePixelPos(c, sp, idx) {
+  const p = sp.px[idx]; let x = c.flip ? sp.w - 1 - p.x : p.x, y = p.y, o;
+  switch (c.rot) { case 1: o = [sp.h - 1 - y, x]; break; case 2: o = [sp.w - 1 - x, sp.h - 1 - y]; break; case 3: o = [y, sp.w - 1 - x]; break; default: o = [x, y]; }
+  return [c.x + o[0] * c.s, c.y + o[1] * c.s];
+}
+// every on-screen critter pixel must equal its painted colour (only critters visible in this mode)
+const VERIFY = (ownerOnly) => {
+  const cv = document.getElementById('cv'), shown = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  const out = { checked: 0, bad: [] };
+  __blend.critters().forEach((c, ci) => {
+    if (ownerOnly !== undefined && c.owner !== ownerOnly) return;
+    const S = __blend.species[c.sp], f = __blend.shading(ci).f, L = (v, k) => Math.max(0, Math.min(255, Math.round(v * k)));
+    S.px.forEach((p, idx) => {
+      let x = c.flip ? S.w - 1 - p.x : p.x, y = p.y, o;
+      switch (c.rot) { case 1: o = [S.h - 1 - y, x]; break; case 2: o = [S.w - 1 - x, S.h - 1 - y]; break; case 3: o = [y, S.w - 1 - x]; break; default: o = [x, y]; }
+      for (let sy = 0; sy < c.s; sy++) for (let sx = 0; sx < c.s; sx++) {
+        const X = c.x + o[0] * c.s + sx, Y = c.y + o[1] * c.s + sy, q = (Y * cv.width + X) * 4, want = c.paint[idx].map(v => L(v, f[idx]));
+        out.checked++;
+        if (want[0] !== shown[q] || want[1] !== shown[q + 1] || want[2] !== shown[q + 2]) out.bad.push({ ci, idx, want, got: [shown[q], shown[q + 1], shown[q + 2]] });
+      }
+    });
+  });
+  out.bad = out.bad.slice(0, 4); return out;
+};
+const FREE_SPOT = () => {
+  const im = __blend.image(), k = im.k, cs = __blend.critters();
+  for (let y = 10; y < im.h - 10; y += 6) for (let x = 10; x < im.w - 10; x += 6) {
+    if (cs.every(c => { const S = __blend.species[c.sp], odd = c.rot % 2, w = (odd ? S.h : S.w) * c.s, h = (odd ? S.w : S.h) * c.s; return x < c.x - 6 * k || x > c.x + w + 6 * k || y < c.y - 6 * k || y > c.y + h + 6 * k; })) return [x, y];
+  }
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [], external = [];
+  const newPage = async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('request', r => { if (!/^(file|data|blob|about):/.test(r.url())) external.push(r.url()); });
+    await page.goto(URL);
+    await page.waitForFunction(() => window.__blend && __blend.mode === 'setup');
+    return page;
+  };
+  let page;
+  try {
+    // ================= Part 1: Party, 3 players =================
+    page = await newPage();
+    assert.strictEqual(await page.locator('input[type=file]').count(), 0, 'no photo upload or camera inputs');
+    assert.strictEqual(await page.locator('#camModal, #cropModal, #selfieInput, .facebtn').count(), 0, 'selfie feature removed');
+    assert.deepStrictEqual(await page.evaluate(() => __blend.unlocked()), [0, 3, 5], 'start with blob, bug and fish');
+    assert.match(await page.textContent('#collLabel'), /3 of 10/);
+    await page.click('#countSeg button[data-v="3"]');
+    await page.click('#detailSeg button[data-v=normal]');
+    for (const [i, n] of ['ANA', 'BEN', 'CY'].entries()) await page.locator('#names input').nth(i).fill(n);
+    await page.click('#startBtn');
+    await page.waitForSelector('#pass.on');
+    assert.strictEqual((await page.textContent('#passName')).trim(), 'ANA');
+    await page.click('#readyBtn');
+    assert.strictEqual(await page.evaluate(() => __blend.mode), 'photo');
+    const rooms = await page.locator('#roomGrid .roomcard').allTextContents();
+    assert.ok(rooms.length >= 3 && rooms.includes('Living room'), 'built-in rooms to pick from: ' + rooms.join(', '));
+    await page.click('#roomGrid .roomcard[data-room=living]');
+    await page.waitForSelector('#pass.on');
+    const roles = await page.evaluate(() => __blend.roles);
+    assert.deepStrictEqual([roles.seeker, roles.hiders, roles.per, roles.ms], [0, [1, 2], 2, 110000]);
+    assert.strictEqual((await page.textContent('#passName')).trim(), 'BEN');
+
+    // ---- BEN hides and paints ----
+    await page.click('#readyBtn');
+    assert.strictEqual(await page.locator('#tray .slot').count(), 10, '10 critters on the sheet');
+    assert.strictEqual(await page.locator('#tray .slot.locked').count(), 7, '7 still locked');
+    await dropSticker(page, 4, 0.45, 0.33); // cat is locked: nothing happens
+    assert.strictEqual(await page.evaluate(() => __blend.critters().length), 0, 'locked critters cannot be placed');
+    await dropSticker(page, 0, 0.45, 0.33); // blob
+    assert.strictEqual(await page.evaluate(() => __blend.view), 'paint', 'dropping a critter opens the paint view');
+    let c = (await page.evaluate(() => __blend.critters()))[0];
+    const W = await page.evaluate(() => __blend.white), SP = await page.evaluate(() => __blend.species);
+    assert.ok(c.paint.every((p, i) => p.join() === W[SP[c.sp].px[i].role].join()), 'critter starts pure white');
+    const im = await page.evaluate(() => { const i = __blend.image(); return { w: i.w, k: i.k, data: i.data, palette: i.palette }; });
+    assert.strictEqual(im.w, 192);
+    const px = (X, Y) => { const o = (Y * im.w + X) * 4; return [im.data[o], im.data[o + 1], im.data[o + 2]]; };
+    const reg = await page.evaluate(() => __blend.region);
+    await page.click('#tools [data-tool=pick]');
+    await clickZoom(page, reg.x + 1, reg.y + 1);
+    const picked = await page.evaluate(() => __blend.colour);
+    const mix = [0, 1, 2].map(j => { let t = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t += px(reg.x + 1 + dx, reg.y + 1 + dy)[j]; return Math.round(t / 9); });
+    assert.deepStrictEqual(picked, mix, 'eyedropper took the mixed 3x3 room colour');
+    const bodyIdx = SP[c.sp].px.findIndex(p => p.role === 'b');
+    await page.click('#tools [data-tool=fill]');
+    let pos = spritePixelPos(c, SP[c.sp], bodyIdx); await clickZoom(page, pos[0], pos[1]);
+    c = (await page.evaluate(() => __blend.critters()))[0];
+    assert.ok(SP[c.sp].px.every((p, i) => p.role !== 'b' || c.paint[i].join() === picked.join()), 'fill painted the whole body');
+    const eyeIdx = SP[c.sp].px.findIndex(p => p.role === 'e');
+    await page.locator('#swatches .sw').nth(1).click(); await page.click('#tools [data-tool=brush]');
+    pos = spritePixelPos(c, SP[c.sp], eyeIdx); await clickZoom(page, pos[0], pos[1]);
+    c = (await page.evaluate(() => __blend.critters()))[0];
+    assert.deepStrictEqual(c.paint[eyeIdx], im.palette[1], 'brush painted one pixel');
+    await page.click('#tools [data-tool=erase]'); await clickZoom(page, pos[0], pos[1]);
+    c = (await page.evaluate(() => __blend.critters()))[0];
+    assert.deepStrictEqual(c.paint[eyeIdx], W.e, 'eraser restored white');
+    await page.locator('#swatches .sw').nth(2).click(); await page.click('#tools [data-tool=big]');
+    pos = spritePixelPos(c, SP[c.sp], bodyIdx + 14); await clickZoom(page, pos[0], pos[1]);
+    c = (await page.evaluate(() => __blend.critters()))[0];
+    assert.ok(c.paint.filter(p => p.join() === im.palette[2].join()).length >= 5, 'big brush painted several pixels');
+    await page.click('#rotBtn'); await page.click('#flipBtn'); await page.click('#sizeSeg button:has-text("S")');
+    c = (await page.evaluate(() => __blend.critters()))[0];
+    assert.deepStrictEqual([c.rot, c.flip, c.s], [1, true, 1], 'rotated, flipped, small');
+    await page.click('#paintDone');
+    let v = await page.evaluate(VERIFY);
+    assert.deepStrictEqual(v.bad, [], 'painted critter drawn exactly (with shading)');
+    const sh = await page.evaluate(() => __blend.shading(0));
+    assert.ok(sh.f.some(x => x > 1.03) && sh.f.some(x => x < 0.97) && sh.shadow.length > 3, 'light, shade and drop shadow');
+    await dropSticker(page, 3, 0.2, 0.8); // bug, left white
+    await page.click('#paintDone');
+    await page.click('#hiddenBtn');
+
+    // ---- CY: places 1 critter, runs out of time ----
+    await page.waitForSelector('#pass.on');
+    assert.strictEqual((await page.textContent('#passName')).trim(), 'CY');
+    await page.click('#readyBtn');
+    await page.waitForTimeout(100);
+    const hiddenFromCY = await page.evaluate(() => {
+      const cv = document.getElementById('cv'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, im = __blend.image();
+      let diff = 0; for (let i = 0; i < d.length; i += 4) if (d[i] !== im.data[i] || d[i + 1] !== im.data[i + 1] || d[i + 2] !== im.data[i + 2]) diff++; return diff;
+    });
+    assert.strictEqual(hiddenFromCY, 0, "other hiders' critters are invisible to CY");
+    await dropSticker(page, 5, 0.75, 0.15); // fish
+    await page.click('#paintDone');
+    await page.evaluate(() => __blend.skip(120000));
+    await page.waitForSelector('#pass.on');
+    assert.strictEqual((await page.textContent('#passName')).trim(), 'ANA');
+    const cs = await page.evaluate(() => __blend.critters());
+    assert.deepStrictEqual(cs.map(c => c.owner), [1, 1, 2]);
+
+    // ---- ANA seeks ----
+    await page.click('#readyBtn');
+    assert.strictEqual(await page.locator('#targets .tg').count(), 3);
+    assert.strictEqual(await page.evaluate(() => __blend.shots), 6);
+    await page.waitForTimeout(100);
+    v = await page.evaluate(VERIFY); assert.deepStrictEqual(v.bad, []);
+    const free = await page.evaluate(FREE_SPOT);
+    await clickImage(page, free[0], free[1]);
+    assert.strictEqual(await page.evaluate(() => __blend.shots), 5, 'a miss uses a shot');
+    await page.click('#zoomBtn');
+    assert.strictEqual(await page.evaluate(() => __blend.zoom), 2.5);
+    await page.click('#zoomBtn');
+    await tapCritter(page, cs[2]); await tapCritter(page, cs[1]);
+    assert.deepStrictEqual(await page.evaluate(() => __blend.critters().map(c => c.found)), [false, true, true]);
+    await page.evaluate(() => __blend.skip(31000));
+    await page.waitForFunction(() => __blend.mode === 'result', null, { timeout: 6000 });
+    const r1 = await page.evaluate(() => ({ r: __blend.result(), players: __blend.players }));
+    assert.deepStrictEqual(r1.r.hiders.map(h => [h.owner, h.survived, h.pts]), [[1, 1, 2], [2, 0, 0]]);
+    assert.deepStrictEqual(r1.players.map(p => p.score), [2, 2, 0]);
+    await page.click('#nextBtn');
+    await page.waitForSelector('#pass.on');
+    assert.strictEqual((await page.textContent('#passName')).trim(), 'BEN', 'next seeker picks the room');
+    await page.close();
+
+    // ================= Part 2: Levels =================
+    page = await newPage();
+    await page.evaluate(() => __blend.resetProgress());
+    await page.click('#levelsBtn');
+    assert.strictEqual(await page.evaluate(() => __blend.mode), 'levels');
+    assert.strictEqual(await page.locator('.lv').count(), 9, '9 levels');
+    assert.ok(await page.isDisabled('.lv[data-lv="1"]'), 'level 2 starts locked');
+    // ---- Level 1: win with 3 stars ----
+    await page.click('.lv[data-lv="0"]');
+    await page.waitForSelector('#pass.on');
+    assert.match(await page.textContent('#passMeta'), /Level 1 · Living room · Bot: Easy/);
+    const botCs = await page.evaluate(() => __blend.critters());
+    assert.strictEqual(botCs.length, 3, 'the bot hid 3 critters');
+    await page.click('#readyBtn');
+    for (const bc of botCs) await tapCritter(page, bc);
+    await page.waitForFunction(() => __blend.mode === 'result');
+    await page.click('#nextBtn');
+    await page.waitForSelector('#pass.on');
+    assert.match(await page.textContent('#passRole'), /Hider/);
+    await page.click('#readyBtn');
+    for (const [sp, x, y] of [[0, 0.2, 0.3], [3, 0.6, 0.5], [5, 0.3, 0.8]]) { await dropSticker(page, sp, x, y); await page.click('#paintDone'); }
+    await page.click('#hiddenBtn');
+    assert.strictEqual(await page.evaluate(() => __blend.mode), 'botSeek');
+    await page.evaluate(() => __blend.skip(31000)); // the bot runs out of time almost at once
+    await page.waitForFunction(() => __blend.mode === 'result', null, { timeout: 6000 });
+    await page.click('#nextBtn');
+    await page.waitForSelector('#levelEnd.on');
+    assert.match(await page.textContent('#leTitle'), /beat the bot/);
+    assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 3, '3 stars');
+    assert.match(await page.textContent('#leUnlockTitle'), /New critter: Cat!/);
+    assert.ok(await page.isVisible('#leNext'), 'next level button');
+    let prog = await page.evaluate(() => ({ p: __blend.progress, u: __blend.unlocked() }));
+    assert.strictEqual(prog.p.stars[0], 3);
+    assert.deepStrictEqual(prog.u, [0, 3, 4, 5], 'cat unlocked');
+    // ---- Level 2: lose ----
+    await page.click('#leNext');
+    await page.waitForSelector('#pass.on');
+    assert.match(await page.textContent('#passMeta'), /Level 2 · Kitchen/);
+    await page.click('#readyBtn');
+    await page.evaluate(() => __blend.skip(31000)); // find nothing
+    await page.waitForFunction(() => __blend.mode === 'result', null, { timeout: 6000 });
+    await page.click('#nextBtn');
+    await page.waitForSelector('#pass.on');
+    await page.click('#readyBtn');
+    assert.strictEqual(await page.locator('#tray .slot.locked').count(), 6, 'cat is now on the sheet');
+    for (const [sp, x, y] of [[4, 0.2, 0.3], [3, 0.6, 0.5], [5, 0.3, 0.8]]) { await dropSticker(page, sp, x, y); await page.click('#paintDone'); }
+    await page.click('#hiddenBtn');
+    await page.waitForFunction(() => __blend.mode === 'result', null, { timeout: 40000 }); // the easy bot finds white critters
+    await page.click('#nextBtn');
+    await page.waitForSelector('#levelEnd.on');
+    const lost = await page.evaluate(() => ({ p: __blend.progress, u: __blend.unlocked(), players: __blend.players }));
+    assert.ok(lost.players[0].score <= lost.players[1].score, 'you lost level 2 (' + lost.players.map(p => p.score).join(' vs ') + ')');
+    assert.match(await page.textContent('#leTitle'), /bot wins/);
+    assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 0);
+    assert.ok(await page.isHidden('#leUnlock'), 'no unlock on a loss');
+    assert.ok(await page.isHidden('#leNext'), 'level 3 stays locked');
+    assert.strictEqual(lost.p.stars[1], 0); assert.deepStrictEqual(lost.u, [0, 3, 4, 5]);
+    // ---- progress survives a reload, and party rooms grow with it ----
+    await page.reload();
+    await page.waitForFunction(() => window.__blend && __blend.mode === 'setup');
+    assert.strictEqual((await page.evaluate(() => __blend.progress)).stars[0], 3, 'progress saved on the device');
+    assert.match(await page.textContent('#collLabel'), /4 of 10/);
+    await page.click('#levelsBtn');
+    assert.ok(!(await page.isDisabled('.lv[data-lv="1"]')) && await page.isDisabled('.lv[data-lv="2"]'));
+    assert.strictEqual(await page.locator('.lv[data-lv="0"] .st').textContent(), '★★★');
+    await page.click('#menuBtn');
+    await page.waitForSelector('#setup.on');
+
+    // ---------- Part 3: Find mode (critters already hidden in wide scenes you scroll) ----------
+    await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    assert.strictEqual(await page.locator('.lv[data-find]').count(), 15, '3 sets x 5 Find levels');
+    assert.ok(await page.isDisabled('.lv[data-find="1"]'), 'Easy 2 locked at first');
+    await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible', { timeout: 20000 });
+    assert.match(await page.textContent('#passRole'), /4 critters hidden/);
+    await page.click('#readyBtn'); await page.waitForTimeout(300);
+    const fim = await page.evaluate(() => __blend.image()), fcs = await page.evaluate(() => __blend.critters());
+    assert.ok(fim.w > fim.h, 'the scene is wide');
+    assert.strictEqual(fcs.length, 4); assert.ok(fcs.every(c => c.placed && c.owner === -1));
+    const fh = await page.evaluate(() => __blend.hiddenness());
+    assert.ok(fh.every(h => h >= 0.6), 'Easy critters are not obvious: ' + fh.map(h => h.toFixed(2)));
+    assert.ok(await page.isVisible('#minimap'), 'map strip shown for wide scenes');
+    let fbox = await page.locator('#cv').boundingBox(); const stg = await page.locator('#stage').boundingBox();
+    assert.ok(fbox.width > stg.width + 50, 'scene is wider than the screen');
+    await page.mouse.move(stg.x + 300, stg.y + 250); await page.mouse.down(); await page.mouse.move(stg.x + 50, stg.y + 250, { steps: 10 }); await page.mouse.up();
+    const fbox2 = await page.locator('#cv').boundingBox();
+    assert.ok(fbox2.x < fbox.x - 100, 'dragging scrolls the scene');
+    assert.strictEqual(await page.evaluate(() => __blend.shots), 9, 'scrolling is not a shot');
+    assert.ok(await page.isDisabled('#hintBtn'), 'hint starts charging');
+    const fsp = await page.evaluate(() => __blend.species);
+    for (const c of fcs) { // jump with the map strip, then tap the critter
+      const mm = await page.locator('#minimap').boundingBox(), odd = c.rot % 2, w = (odd ? fsp[c.sp].h : fsp[c.sp].w) * c.s, h = (odd ? fsp[c.sp].w : fsp[c.sp].h) * c.s;
+      await page.mouse.click(mm.x + (c.x + w / 2) / fim.w * mm.width, mm.y + mm.height / 2); await page.waitForTimeout(50);
+      const b = await page.locator('#cv').boundingBox(), sc = b.width / fim.w;
+      assert.ok(b.x + (c.x + w / 2) * sc > 0 && b.x + (c.x + w / 2) * sc < 390, 'map strip brings the critter on screen');
+      await page.mouse.click(b.x + (c.x + w / 2) * sc, b.y + (c.y + h / 2) * sc); await page.waitForTimeout(80);
+    }
+    await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
+    await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
+    assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 3, 'all found, no misses, no hints = 3 stars');
+    assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3);
+    // the same level always hides the same critters in the same spots
+    await page.click('#leRetry'); await page.waitForSelector('#readyBtn:visible'); await page.click('#readyBtn'); await page.waitForTimeout(200);
+    assert.deepStrictEqual((await page.evaluate(() => __blend.critters())).map(c => [c.sp, c.x, c.y]), fcs.map(c => [c.sp, c.x, c.y]), 'fixed levels');
+    await page.evaluate(() => __blend.skip(21000)); await page.waitForTimeout(100);
+    assert.ok(!(await page.isDisabled('#hintBtn')), 'hint recharged after 20 s');
+    await page.click('#hintBtn');
+    await page.evaluate(() => __blend.skip(70000)); await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
+    await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
+    assert.strictEqual(await page.locator('#leStars span:not(.off)').count(), 0, 'nothing found in time = 0 stars');
+    assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3, 'best stars kept');
+    await page.click('#leMap'); await page.waitForSelector('#levels.on');
+    assert.ok(!(await page.isDisabled('.lv[data-find="1"]')), 'Easy 2 open after clearing Easy 1');
+
+    assert.deepStrictEqual(errors, [], 'no page errors');
+    assert.deepStrictEqual(external, [], 'no external requests');
+    console.log('PASS  pixeleon smoke (v6 find + levels)');
+    console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
+    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, fixed layout, hint recharges, timeout = 0 stars, Easy 2 opens');
+    console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
+  } catch (e) {
+    console.error('FAIL ', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | '));
+    if (errors.length) console.error('page errors:', errors);
+    if (external.length) console.error('external requests:', external);
+    if (page) await page.screenshot({ path: path.join(__dirname, 'failure.png') }).catch(() => {});
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})();
