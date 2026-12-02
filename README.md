@@ -16,16 +16,16 @@ The critters are already hidden and painted by the AI inside **one big, cluttere
 
 | Set | Levels | Scenes | Critters | Time | Shots | How well hidden |
 |---|---|---|---|---|---|---|
-| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted with the scene's colours (avg 0.79) |
+| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted with the scene's colours (avg 0.80) |
 | Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | smaller sizes, better spots (avg 0.87) |
 | Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | the AI's best spots and shading (avg 0.96) |
 
 Scenes:
-- **House:** one open-plan room with a bookshelf, sofa, TV, kitchen and fridge.
-- **Backyard:** from the back door past the tree, swing, pond and picnic table to the shed and the veggie patch.
-- **Beach:** from the pier past the umbrellas, surfboards and sandcastle to the lifeguard tower and the palm.
+- **House:** one open-plan home: a living room with sofa, bookshelves and posters, a dining table, then the kitchen with stove, hood and fridge.
+- **Backyard:** from the back door past the hose reel, gnome and shed, the veggie beds and wheelbarrow, to the sandbox, barbecue, patio and swing.
+- **Beach:** from the palms and striped umbrellas past the deck chairs, sandcastles and pier to the lifeguard tower and the surfboards.
 
-All three are drawn in code (`tests/fixtures/make_scenes.py`) and seen by day, at sunset or at night.
+All three are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`), embedded in the page, and seen by day, at sunset or at night.
 
 - **Every level is fixed:** the same critters always sit in the same spots, so you can replay a level and share tips.
 - **Hint:** it recharges every 20 s and circles the area around one critter, not its exact spot.
@@ -73,6 +73,7 @@ Hiders can use any critter unlocked in Levels. Other hiders' critters are invisi
 
 ```bash
 node tests/smoke.js        # ~40 s: party, painting, locked critters, Find mode, level win/unlock, level loss, saved progress
+node tests/bench_find.js   # ~10 s: how well the Find AI hides critters in each set
 node tests/screenshots.js  # optional: writes tests/shots/
 ```
 

@@ -21,10 +21,11 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - A timeout gives 0 stars, but the best stars are kept. Easy 2 then opens.
     - The Easy critters' hiddenness is ≥ 0.6.
   - **Always:** no page errors and no external requests.
+- `tests/bench_find.js`: the Find hiding benchmark. It loads all 15 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
 - `tests/screenshots.js`: writes `tests/shots/`.
-- `tests/fixtures/`: the room JPEGs (`living`, `kitchen`, `garden`, `bedroom`, `library`, `beach`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_rooms.py` / `make_living_room.py` make the rooms. `make_scenes.py` draws the scenes as native 1024×384 pixel art, one continuous place each, with seeded clutter. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
+- `tests/fixtures/`: the room JPEGs (`living`, `kitchen`, `garden`, `bedroom`, `library`, `beach`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_rooms.py` / `make_living_room.py` make the rooms. `make_scenes_pixellab.py` makes the Find scenes with the PixelLab API: a 768×288 Pro image at native pixel scale, centred on 1024×384, then the border outpainted in overlapping 200×200 `/inpaint` windows with the core's palette (about 37 generations per scene). `make_scenes.py` is the old code-drawn version, kept as an offline fallback. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
 
-To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes.py /tmp/sc`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
+To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes_pixellab.py /tmp/sc [house|backyard|beach]`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
 
 ## Rules (keep in sync with README)
 - **Critters:** `SPECIES` has 10 (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl).
@@ -64,7 +65,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 - **Bot:**
   - `botHide(owner, count, cfgOrLevel, rng)` gives each critter its own zone across the width. It tries sizes × poses × spots, paints each idea (photo / smart), scores it with `hidOf`, and picks from the `pick` share.
   - It then hill-climbs `refine` times: it nudges position, rotation or flip and keeps any change that scores higher.
-  - Measured hiddenness: Vs Bot Easy ~0.78, Normal ~0.96, Hard ~0.98. Find Easy 0.79, Medium 0.87, Hard 0.96.
+  - Measured hiddenness: Vs Bot Easy ~0.78, Normal ~0.96, Hard ~0.98. Find Easy 0.80, Medium 0.87, Hard 0.96 (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
   - `planBotSeek` turns hiddenness into find times and misses.
 - **Game clock:** `clock` (ms). `__blend.skip(ms)` is for tests only.
 - **Storage:** settings in `localStorage['blendIn.v5']` and progress in `blendIn.progress`, both inside try/catch.
