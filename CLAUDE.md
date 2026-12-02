@@ -30,6 +30,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
 
 ## Rules (keep in sync with README)
 - **Critters:** `SPECIES` has 10 (0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl).
+  - Their shapes are PixelLab 16×16 sprites (`tests/fixtures/critters/`, made by `make_critters_pixellab.py`) converted to `SPECIES_DEFS` rows: `o` outline/shade, `b` body, `e` eyes and dark lines.
   - They start as `WHITE` (o/b/e greys) and are static.
   - Each is `{sp, owner, x, y, s, rot 0-3, flip, paint[rgb per sprite pixel]}`. Sizes S/M/L = k × 0.5/1/1.5.
 - **Unlocks:** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.

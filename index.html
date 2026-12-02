@@ -313,17 +313,17 @@ const testClock = { skip: 0 };
 const LOCK_SVG = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
 // ---------- critters (static silhouettes, painted by the hider) ----------
-const SPECIES_DEFS = [
-  { name: 'blob', rows: ['....oooooo....', '..oobbbbbboo..', '.obbbbbbbbbbo.', '.obbbbbbbbbbo.', 'obbbebbbbebbbo', 'obbbebbbbebbbo', 'obbbbbbbbbbbbo', 'obbbbbbbbbbbbo', '.obbbbbbbbbbo.', '..oobbbbbboo..', '...oo....oo...'] },
-  { name: 'lizard', rows: ['...........oooo.', '..........obbbbo', '..........obbebo', 'o.......oobbbbbo', 'obo...oobbbbbbo.', '.obooobbbbbbbbo.', '..obbbbbbbbbbo..', '...ooboooooboo..', '....o.....o.....'] },
-  { name: 'bird', rows: ['......oooo....', '.....obbbbo...', '....obbbbbbo..', '....obbbebbooo', '....obbbbbbo..', '..oobbbbbbbo..', '.obbbbbbbbbo..', 'obbbbbbbbbbo..', 'obbobbbbbbo...', '.oobbbbbboo...', '...oooooo.....', '....o..o......'] },
-  { name: 'bug', rows: ['..o.......o..', '...o.....o...', '....ooooo....', '...obebbeo...', '...obbbbbo...', 'o.ooooooooo.o', '.obbbbobbbbo.', 'oobbbbobbbboo', '.obbbbobbbbo.', 'oobbbbobbbboo', '.obbbbobbbbo.', '..ooooooooo..'] },
-  { name: 'cat', rows: ['.oo......oo.', '.obo....obo.', '.obboooobbo.', 'obbbbbbbbbbo', 'obbebbbbebbo', 'obbbbbbbbbbo', 'obbbbeebbbbo', '.obbbbbbbbo.', '..obbbbbbo..', '.obbbbbbbbo.', '.oooooooooo.'] },
-  { name: 'fish', rows: ['.....oooo.....', '...oobbbboo...', 'o.obbbbbbbbo..', 'oobbbbbbbbebo.', 'oobbbbbbbbbbo.', 'o.obbbbbbbbo..', '...oobbbboo...', '.....oooo.....'] },
-  { name: 'snail', rows: ['..........e.e.', '...oooo...o.o.', '..obbbbo..obo.', '.obboobbo.obo.', 'obbobbobbo.obo', 'obbobbbobboobo', 'obboooobbobbbo', '.obbbbbbobbbbo', '.oooooooooooo.'] },
-  { name: 'mouse', rows: ['........oo....', '.......obbo...', '....ooooobbo..', '...obbbbbbbeo.', '..obbbbbbbbbbo', 'o.obbbbbbbbbo.', '.oobbbbbbbbo..', '...ooooooooo..', '....o....o....'] },
-  { name: 'frog', rows: ['..ooo..ooo....', '.obebooobebo..', '.obbbbbbbbbo..', 'obbbbbbbbbbbo.', 'obbboooooobbo.', 'obbbbbbbbbbbo.', '.obbbbbbbbbo..', 'oobbo...obboo.', 'ooo.......ooo.'] },
-  { name: 'owl', rows: ['.o........o.', '.oo......oo.', '.oboooooobo.', 'obbbbbbbbbbo', 'obooobbooobo', 'oboeobboeobo', 'obooobbooobo', 'obbbbbobbbbo', 'obbbbbbbbbbo', 'obobobbobobo', '.obbbbbbbbo.', '..oobbbboo..', '...o.oo.o...'] },
+const SPECIES_DEFS = [ // PixelLab 16x16 sprites, converted to o (outline/shade) / b (body) / e (eyes, dark detail): tests/fixtures/make_critters_pixellab.py
+  { name: 'blob', rows: ['...oooooo...', '..obbbbbbo..', '.obbbbbbbbo.', 'obbbbbbbbbbo', 'obbbebbbebbo', 'obbeebbeebbo', 'oobbbbbbbboo', 'ooobbbbboooo', '.oooooooooo.', '..oooooooo..'] },
+  { name: 'lizard', rows: ['..ooo.........', '.obbbo........', 'obbebo........', 'obbbbboo......', 'obbbbbbbo...o.', '.ooobbbbbo.obo', '...obbbbbboeeo', '...obbbbbbbeeo', '...oebboobbbbo', '..obebeoebeeo.', '..oobboobbbo..', '....oo..ooo...'] },
+  { name: 'bird', rows: ['...oooo......', '..obbbbo.....', '.obbbbbbo....', 'obbbbbbbbo...', 'obebbbebbeoo.', 'obbbobbbbbbbo', 'obbbbbbbbbbo.', 'oobbbbbbbbbo.', 'oobbbbboobo..', '.ooooooooo...', '..ooooooo....', '...ooooo.....'] },
+  { name: 'bug', rows: ['.o......o.', '..o....o..', '.o.oooo.o.', '..oo..oo..', '.o.oooo.o.', 'o.obbbbo.o', 'o.obbbbo.o', 'o.oebbeo.o', 'ooebbbbeoo', 'oeoebbeoeo', 'ooeooooeoo', 'oooeooeooo', '.ooo..ooo.', '..o....o..'] },
+  { name: 'cat', rows: ['..ooooooo....', '.obbbbbbo....', '.obbbbbbo....', '.obbbbbbo....', 'obbebbeboooo.', 'oobbobbbeebbo', '.oobbbboebboo', '.obbbbbbebbo.', 'oobbbbbbobbo.', 'oobbbbbbooo..', '.obobbbboo...', '..oooooo.....'] },
+  { name: 'fish', rows: ['.....ooo......', '...oobbbo.....', '..obbbbbbo....', '.obbbbbbbbooo.', 'obbbebbboobbbo', 'oebbebbobobbbo', 'obbbbbbboobbbo', '.obbbbbbooooo.', '..obbbbbbo....', '...oooooo.....'] },
+  { name: 'snail', rows: ['...ooooo.oo.oo', '..obbbbboobobo', '.obooobbbeeeeo', 'ooobbbboboeeo.', 'oooboobobobbbo', 'oooooooobobbeo', '.ooooooooobbbo', '..ooooooobbbo.', '.obbbbbbbbbo..', 'ooooooooooo...'] },
+  { name: 'mouse', rows: ['..ooo....ooo..', '.obbbo..obbbo.', 'obbbbboobbbbbo', 'obbbbbbbbbbbbo', 'obbbbbbbbbbbbo', '.obbbebbbebbo.', '..oebbbebobo..', '.o.obbbbbbo...', 'oboeebbbbo....', '.obebbbbbo....', '.obeebbbbo....', '..ooebbbo.....', '....ooooo.....'] },
+  { name: 'frog', rows: ['.oo..oo.....', 'obooobboo...', 'oebbbeebo...', 'obbbbbeoo...', 'oooobbbboo..', 'obbbobbbooo.', '.obbbbbooooo', '.oobbbbobboo', 'ooobbbbbbooo', 'oboobbbooooo', 'ooooooobooo.', '......ooo...'] },
+  { name: 'owl', rows: ['..ooooooooo.', '.obbbbbbbbo.', '.oobbbbbboo.', '.obbbbbbboo.', '.obebbebboo.', '.obbebbbobo.', 'oobbbbbbobbo', 'oobbbbbbobbo', 'oobbbbbbobbo', '.oobbbboooo.', '..oeoooeeo..', '...oooooo...'] },
 ];
 // ---------- levels and unlocks ----------
 const START_CRITTERS = [0, 3, 5]; // blob, bug, fish
