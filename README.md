@@ -44,10 +44,11 @@ Each scene has its own hazard while you seek (milder on Easy, strongest on Hard)
 
 All three are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`), embedded in the page, and seen by day, at sunset or at night.
 
-- **Every level is fixed:** the same critters always sit in the same spots, so you can replay a level and share tips.
-- **Hint:** it recharges every 20 s and circles the area around one critter, not its exact spot.
-- **Compare:** hold it to see the scene without the critters, up to 3 s at a time. Easy has 3 uses, Medium 2, Hard 1.
-- **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares.
+- **Uncaught first:** a level hides the map's Pixeleons you haven't caught yet before any you have, so every map's 6 can be caught (the intro says how many are new).
+- **Every level is fixed:** with the same collection, the same critters always sit in the same spots.
+- **No hints, no compare:** just your eyes. Pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
+- **A miss** uses a shot and shows a small X; there's no screen shake.
+- **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses.
 - **Unlocks:** any star opens the next level. The last level of a set opens the next set. Your best stars are kept.
 
 ## Levels (vs the bot)
@@ -81,7 +82,7 @@ Hiders can use any critter unlocked in Levels. Other hiders' critters are invisi
 - **Fair by design:** every critter has a faint light edge, a faint shade and a light drop shadow that paint can't remove.
 - **Seek:**
   - You get 30 s and shots = number of critters + 3. A tap that misses uses a shot, and hits are free.
-  - **Zoom in** goes to 2.5x; drag to look around.
+  - Pinch or the mouse wheel zooms up to 4x, **Zoom in** jumps to 2.5x; drag to look around.
   - The strip at the top shows what's hidden.
   - At the end, every critter gets an outline.
 - **Score:** hiders get +2 per critter that survives. The seeker gets +1 per find, plus +1 per 5 s left when everything is found.

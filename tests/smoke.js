@@ -284,7 +284,31 @@ const FREE_SPOT = () => {
     const fbox2 = await page.locator('#cv').boundingBox();
     assert.ok(fbox2.x < fbox.x - 100, 'dragging scrolls the scene');
     assert.strictEqual(await page.evaluate(() => __blend.shots), 9, 'scrolling is not a shot');
-    assert.ok(await page.isDisabled('#hintBtn'), 'hint starts charging');
+    assert.strictEqual(await page.locator('#hintBtn, #cmpBtn').count(), 0, 'no hint or compare: no cheats');
+    // pinch zoom: two fingers apart zoom in around them, and lifting them is not a shot
+    const pinchZoom = async (from, to) => page.evaluate(([from, to]) => {
+      const cv = document.getElementById('cv'), st = document.getElementById('stage').getBoundingClientRect(), cx = st.left + st.width / 2, cy = st.top + st.height / 2;
+      const ev = (type, id, x) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: cy, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: id === 11 }));
+      ev('pointerdown', 11, cx - from); ev('pointerdown', 12, cx + from);
+      for (let i = 1; i <= 8; i++) { const d = from + (to - from) * i / 8; ev('pointermove', 11, cx - d); ev('pointermove', 12, cx + d); }
+      ev('pointerup', 11, cx - to); ev('pointerup', 12, cx + to);
+      return __blend.zoom;
+    }, [from, to]);
+    const zIn = await pinchZoom(40, 100);
+    assert.ok(zIn > 2.3 && zIn < 2.7, 'pinch out zooms in: ' + zIn);
+    assert.strictEqual(await page.evaluate(() => __blend.shots), 9, 'a pinch is not a shot');
+    assert.strictEqual(await pinchZoom(150, 10), 1, 'pinch in zooms back out (not below 1x)');
+    await page.mouse.move(stg.x + 150, stg.y + 150); await page.mouse.wheel(0, -400); await page.waitForTimeout(50);
+    assert.ok(await page.evaluate(() => __blend.zoom) > 1.2, 'the mouse wheel zooms in');
+    await page.mouse.wheel(0, 3000); await page.waitForTimeout(50);
+    assert.strictEqual(await page.evaluate(() => __blend.zoom), 1);
+    // full screen: only the scene, timer and count; the scene gets bigger
+    const hBefore = (await page.locator('#cv').boundingBox()).height;
+    await page.click('#fsBtn'); await page.waitForTimeout(150);
+    assert.ok(await page.evaluate(() => __blend.full) && !(await page.isVisible('#seekBar')) && !(await page.isVisible('#targets')), 'full screen hides the bars');
+    assert.ok((await page.locator('#cv').boundingBox()).height > hBefore + 60, 'the scene is bigger in full screen');
+    await page.click('#fsBtn'); await page.waitForTimeout(150);
+    assert.ok(!(await page.evaluate(() => __blend.full)) && await page.isVisible('#seekBar'));
     const fsp = await page.evaluate(() => __blend.species);
     for (const c of fcs) { // jump with the map strip, then tap the critter
       const mm = await page.locator('#minimap').boundingBox(), odd = c.rot % 2, w = (odd ? fsp[c.sp].h : fsp[c.sp].w) * c.s, h = (odd ? fsp[c.sp].w : fsp[c.sp].h) * c.s;
@@ -295,7 +319,7 @@ const FREE_SPOT = () => {
     }
     await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
     await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
-    assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 3, 'all found, no misses, no hints = 3 stars');
+    assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 3, 'all found, no misses = 3 stars');
     assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3);
     // catching: the 4 Pixeleons found are caught for good, all from the backyard's own 6
     const dex = await page.evaluate(() => __blend.dex), caught = (await page.evaluate(() => __blend.progress)).caught;
@@ -304,25 +328,17 @@ const FREE_SPOT = () => {
     assert.ok(fcs.every(c => dex.find(d => d.sp === c.sp).scene === 'backyard'), 'Easy 1 only hides backyard Pixeleons');
     assert.strictEqual(new Set(fcs.map(c => c.sp)).size, 4, 'no repeats');
     assert.match(await page.textContent('#leUnlockTitle'), /new Pixeleons/);
-    // the same level always hides the same critters in the same spots
-    await page.click('#leRetry'); await page.waitForSelector('#readyBtn:visible'); await page.click('#readyBtn'); await page.waitForTimeout(200);
+    // the map's uncaught Pixeleons are hidden first, so all 6 can be caught
+    await page.click('#leRetry'); await page.waitForSelector('#readyBtn:visible');
+    assert.match(await page.textContent('#passRole'), /· 2 new/);
+    const again = (await page.evaluate(() => __blend.critters())).map(c => c.sp), backyard = dex.filter(d => d.scene === 'backyard').map(d => d.sp);
+    assert.ok(backyard.filter(sp => !fcs.some(c => c.sp === sp)).every(sp => again.includes(sp)), 'the 2 uncaught backyard Pixeleons are in the retry');
+    // with the same collection, a level always hides the same critters in the same spots
+    await page.evaluate(() => __blend.setCaught([]));
+    await page.click('#menuBtn'); if (!(await page.isVisible('#setup.on'))) await page.click('#menuBtn');
+    await page.waitForSelector('#setup.on'); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible'); await page.click('#readyBtn'); await page.waitForTimeout(200);
     assert.deepStrictEqual((await page.evaluate(() => __blend.critters())).map(c => [c.sp, c.x, c.y]), fcs.map(c => [c.sp, c.x, c.y]), 'fixed levels');
-    // Compare: hold to see the clean scene (Easy has 3 uses, up to 3 s each)
-    assert.strictEqual(await page.evaluate(() => __blend.compareLeft), 3);
-    const pxAt = () => page.evaluate(c => __blend.frameSum(c.x, c.y, 24, 24), fcs[0]);
-    const withCritter = await pxAt();
-    const cb = await page.locator('#cmpBtn').boundingBox();
-    await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await page.mouse.down(); await page.waitForTimeout(120);
-    assert.ok(await page.evaluate(() => __blend.comparing()) && await page.isVisible('#cmpBadge'), 'holding Compare shows the clean scene');
-    assert.notStrictEqual(await pxAt(), withCritter, 'critters are not drawn while comparing');
-    await page.evaluate(() => __blend.skip(3100)); await page.waitForTimeout(120);
-    assert.ok(!(await page.evaluate(() => __blend.comparing())), 'a compare lasts at most 3 s');
-    await page.mouse.up();
-    assert.strictEqual(await page.evaluate(() => __blend.compareLeft), 2, 'one compare used');
-    assert.strictEqual(await pxAt(), withCritter, 'critters are back');
-    await page.evaluate(() => __blend.skip(21000)); await page.waitForTimeout(100);
-    assert.ok(!(await page.isDisabled('#hintBtn')), 'hint recharged after 20 s');
-    await page.click('#hintBtn');
     await page.evaluate(() => __blend.skip(70000)); await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
     await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
     assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 0, 'nothing found in time = 0 stars');
@@ -366,7 +382,7 @@ const FREE_SPOT = () => {
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
-    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, fixed layout, hint recharges, compare (hold, 3 uses, 3 s), timeout = 0 stars, Easy 2 opens');
+    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, no hint/compare, pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
     console.log('      pixeleons: finds are caught (backyard roster, no repeats), collection row + tab 3 of 18');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');

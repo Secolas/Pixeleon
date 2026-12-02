@@ -18,7 +18,8 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - There are 15 levels, and Easy 2 starts locked.
     - The scene is wider than the screen. A drag scrolls it and doesn't cost a shot.
     - The map strip brings each critter on screen. Finding all 4 gives 3 stars.
-    - A retry gives the same layout. The hint recharges after 20 s.
+    - There's no Hint or Compare button. A pinch zooms in and out (1–4x) and isn't a shot, the mouse wheel zooms, and full screen hides the bars and makes the scene bigger.
+    - A retry hides the 2 still uncaught backyard Pixeleons. With the same collection, a level gives the same layout.
     - A timeout gives 0 stars, but the best stars are kept. Easy 2 then opens.
     - The Easy critters' hiddenness is ≥ 0.6.
     - The 4 finds are caught, all from the backyard roster, with no repeats. The collection row and tab show 3 of 18 for a saved `caught`.
@@ -40,7 +41,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
   - `DEX` = 18 entries `{no, scene, name, sp}`: 6 per Find map (backyard #1–6, beach #7–12, house #13–18). `rosterOf(scene)` is the bot's pool in `startFind` (`cfg.pool`), with no repeats until the roster runs out.
   - Finding one in Find catches it for good: `progress.caught` (names). `seekTap` floats "Caught! X is yours", `findEnd` shows the new catches and the count.
   - `dexSprite(d, caught)` draws the tone map in `DEX_PAL[scene]`, or a dark silhouette. Shown in the home row (`#dexBtn` → the Pixeleons tab) and in the levels screen's 'dex' tab (`.dexcard`, `???` for uncaught).
-  - Coverage: Easy catches 16 of 18 (fish and octopus first appear in Medium 1).
+  - Uncaught first: `startFind` passes `prefer` (the roster's uncaught species) and `botHide` picks from those before the rest. The intro's `#passRole` adds "· N new". Easy alone can catch the backyard's and house's 6 and 4 of the beach's (its 2 others come in Medium 1).
   - They start as `WHITE[tone]` (shaded white porcelain, 4 greys) and are static; the eraser restores that. `NEUTRAL[tone]` colours the stickers (tray, team, rewards).
   - Each is `{sp, owner, x, y, s, rot 0-3, flip, paint[rgb per sprite pixel]}`. Sizes S/M/L = k × 0.5/1/1.5.
 - **Unlocks (the team):** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
@@ -56,14 +57,13 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
   - `FIND` = 15 entries `{set, scene, tint, n, sec, extra, seed}`. `FIND_SETS` are Easy/Medium/Hard, and `FIND_AI[set]` is the hiding config.
   - `startFind(i)` pixelates the scene with `SCENE_DETAIL` (1024×384, k 3, 64 colours, F 1, so the pixel art stays crisp; the detail key is 'scene'), then `botHide(-1, n, FIND_AI, seeded(seed))`. It's deterministic: the same level gives the same layout.
   - `findOpen(i)` = i is 0 or the previous level has stars. `progress.find[15]`.
-  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses, no hints and no compares.
-  - Compare: `COMPARE_USES` [3, 2, 1] per set, `COMPARE_MS` 3 s per hold. While `comparing()`, `render` skips the critters (`#cmpBadge` shows). `__blend.comparing()`, `compareLeft`, `frameSum()`.
+  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses.
+  - No hints and no compare (removed on purpose: they read as cheats). The seeker's tools are zoom and full screen.
   - Hazards (`HAZARDS`, `hazardState(now)`, `drawHazard(now)`), only while seeking, keyed by `F.scene`, strength `HAZARD_POWER[set]` (0.6/0.8/1). They're drawn over the frame, below the found outlines, and never block taps:
     - beach: a navy overlay that grows with elapsed time (up to 0.85 × power).
     - house: a near-black overlay every `HOUSE_CYCLE` 5 s, lasting (600 + 700 × power) ms × (1 + elapsed share), with a short flicker.
     - backyard: a leaf gust every `GUST_CYCLE` 6 s (first at 3 s) for `GUST_MS` 2.6 s, up to 1100 × power leaves over the whole scene.
     - `__blend.hazard()` returns `{kind, dark, gust}`.
-  - Hint: `HINT_MS` 20 s. A `fx` 'hint' ring sits around (not on) one unfound critter, and the view pans there.
 - **Seek:** `SEEK_MS` 30 s (Find uses `round.seekMs`), shots = critters + `EXTRA_SHOTS` (3), and only misses cost a shot. Hit pad = 2 × k.
 - **Score:** hiders get 2 per survivor. The seeker gets found + floor(msLeft/5000) when everything is found.
 
@@ -80,7 +80,8 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
 - **Fairness:** `shadeGrid` gives the light/shade factors and shadow cells, `SHADE[detail]` sets their strength, and `drawCritter` applies them. `outline()` draws the reveal outlines.
 - **View:** `fit()` sets `view.base`. A wide scene fills the height, and anything else fits the screen. `applyZoom()` sizes `#cv`, clamps `round.zx/zy` and translates it. `zoomTo(z)` keeps the centre where it is.
   - The map strip (`#minimap`, `buildMinimap` / `drawMinimap` / `miniJump`) shows only when the scene is wider than the screen.
-- **Seeker tools:** taps fire on pointer up. A drag pans whenever `pannable()` (a wide scene or zoomed in at 2.5x). There's no peek, on purpose.
+- **Seeker tools:** taps fire on pointer up. A drag pans whenever `pannable()` (a wide scene or zoomed in). Two pointers on `#cv` (`ptrs`, `pinch`) zoom between 1 and `ZOOM_MAX` (4), keeping the scene point under the fingers; a pinch never fires a shot. The wheel on `#stage` zooms around the pointer, and `#zoomBtn` toggles 2.5x. A miss is a small X, a 20 ms buzz and no shake. There's no peek, on purpose.
+- **Full screen:** `#fsBtn` (bottom right of the stage, seek only) calls `setFull(on)`, which toggles `#play.full` (hides targets, map strip, seek bar and title) and the browser Fullscreen API where there is one (not on iPhone). `endSeek`, `setView` and `goMenu` leave it. `__blend.full`, `__blend.setCaught(names)`.
 - **Bot:**
   - `botHide(owner, count, cfgOrLevel, rng)` gives each critter its own zone across the width. It tries sizes × poses × spots, paints each idea (photo / smart), scores it with `hidOf`, and picks from the `pick` share.
   - It then hill-climbs `refine` times: it nudges position, rotation or flip and keeps any change that scores higher.

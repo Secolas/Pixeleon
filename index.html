@@ -107,11 +107,9 @@
   .lvset span { font-size:19px; color:var(--muted); }
   .lvgrid.wide { grid-template-columns:repeat(2,1fr); }
   .lv canvas.thumb.wide { aspect-ratio:2/1; object-fit:cover; }
-  #zoomBtn.on, #cmpBtn.on { background:var(--accent); color:#fff; }
+  #zoomBtn.on { background:var(--accent); color:#fff; }
   #cv, #zoom { image-rendering:pixelated; image-rendering:crisp-edges; display:block; touch-action:none; }
   #zoom { cursor:crosshair; box-shadow:var(--frame); }
-  .shake { animation:shake .28s steps(4); }
-  @keyframes shake { 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(3px)} }
   .bottom { flex:none; padding:12px 15px calc(12px + env(safe-area-inset-bottom)); border-top:var(--px) solid var(--ink); background:var(--bg); }
   .tray { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:0 var(--px) 12px; touch-action:none; }
   .slot { position:relative; }
@@ -171,7 +169,11 @@
   .result .big { font-size:28px; font-weight:700; margin-bottom:4px; }
   .result .line { display:flex; justify-content:space-between; gap:8px; color:var(--muted); }
   .result .line b { color:var(--fg); }
-  .cmpbadge { position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:4; background:var(--accent); color:#fff; font-size:19px; font-weight:700; padding:3px 10px; pointer-events:none; box-shadow:var(--frame); }
+  .fsbtn { position:absolute; right:10px; bottom:10px; z-index:4; width:44px; height:44px; border:0; border-radius:0; padding:0; background:var(--card); color:var(--ink); display:flex; align-items:center; justify-content:center; box-shadow:var(--frame); }
+  .fsbtn svg { width:24px; height:24px; }
+  #play.full #targets, #play.full #minimap, #play.full #seekBar, #play.full .top .t1 { display:none; }
+  #play.full .top { min-height:0; padding-top:calc(8px + env(safe-area-inset-top)); }
+  #play.full .timer { margin-right:150px; }
   #seekTools { margin-top:2px; }
   .hidden { display:none !important; }
   input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
@@ -278,7 +280,7 @@
       <div class="roomgrid" id="roomGrid"></div>
     </div>
     <canvas id="cv" class="hidden" width="192" height="256"></canvas>
-    <div class="cmpbadge hidden" id="cmpBadge">Clean scene</div>
+    <button class="fsbtn hidden" id="fsBtn" aria-label="Full screen"></button>
     <canvas id="zoom" class="hidden" width="40" height="40"></canvas>
     <div class="botcursor" id="botCursor"></div>
   </div>
@@ -309,10 +311,8 @@
   <div class="bottom hidden" id="seekBar">
     <div class="row" id="seekTools">
       <button class="btn secondary small" id="zoomBtn">Zoom in</button>
-      <button class="btn secondary small hidden" id="hintBtn">Hint</button>
-      <button class="btn secondary small hidden" id="cmpBtn">Compare</button>
     </div>
-    <div class="hint" id="seekHint" style="text-align:center;margin:6px 0 0">Look for faint edges and shadows. Drag to look around when zoomed.</div>
+    <div class="hint" id="seekHint" style="text-align:center;margin:6px 0 0">Look for faint edges and shadows. Pinch to zoom, drag to look around.</div>
     <div class="result hidden" id="result"></div>
     <button class="btn hidden" id="nextBtn">Next</button>
   </div>
@@ -341,8 +341,7 @@ const DETAIL = { // the rooms are 384x512 PixelLab art (192x256 drawn 2x), so bo
   normal: { w: 384, k: 4, colors: 32, F: 1, label: 'Normal', hint: 'Pixel-art look with 32 colours. Easier to match.' },
   photo:  { w: 384, k: 4, colors: 64, F: 1, label: 'Detailed', hint: 'All 64 colours of the room. Harder to match.' },
 };
-const HINT_MS = 20000; // Find mode: the hint recharges like in hidden-object games
-const COMPARE_USES = [3, 2, 1], COMPARE_MS = 3000; // Find mode: hold Compare to see the scene without critters (Easy/Medium/Hard uses)
+const ZOOM_MAX = 4; // pinch / wheel zoom while seeking: 1x to 4x
 const SEEK_MS = 30000, LAPS_OPTS = [1, 2], REVEAL_MS = 2600, HIT_PAD = 2, EXTRA_SHOTS = 3;
 const SIZES = [['S', 0.5], ['M', 1], ['L', 1.5]];
 const WHITE = [[132, 138, 148], [204, 208, 214], [240, 242, 245], [255, 255, 255]]; // the blank porcelain critter, by tone (0 outline .. 3 highlight)
@@ -359,6 +358,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const testClock = { skip: 0 };
 // ---------- pixel icons: every icon is a small grid, drawn as crisp SVG rects ('#' = currentColor) ----------
 const PX_ICONS = {
+  full: ['####...####', '##.......##', '#.#.....#.#', '#..#...#..#', '...........', '...........', '...........', '#..#...#..#', '#.#.....#.#', '##.......##', '####...####'],
+  shrink: ['#..#...#..#', '.#.#...#.#.', '..##...##..', '####...####', '...........', '...........', '...........', '####...####', '..##...##..', '.#.#...#.#.', '#..#...#..#'],
   brush: ['.........##', '........###', '.......###.', '......###..', '.....###...', '....###....', '...##......', '.###.......', '####.......', '###........', '#..........'],
   big: ['.#########.', '###########', '###########', '###########', '###########', '###########', '###########', '###########', '###########', '###########', '.#########.'],
   fill: ['...#.......', '..#.#......', '.#...#.....', '#.....#....', '#######....', '.#####.#...', '..###..#...', '...#..###..', '......###..', '.......#...', '...........'],
@@ -745,7 +746,7 @@ function botHide(owner, count, cfgOrLevel, rng) {
   const zones = Array.from({ length: count }, (_, i) => i).sort(() => R() - 0.5), zw = im.w / count, made = [];
   const free = c => { const d = dims(c); return c.x >= 0 && c.y >= 0 && c.x + d.w <= im.w && c.y + d.h <= im.h && !boxes.some(b => overlaps({ x: c.x, y: c.y, w: d.w, h: d.h }, b, 3 * im.k)); };
   for (let n = 0; n < count; n++) {
-    const all = B.pool || (B.hd ? HD_SPECIES : PLAY_SPECIES), fresh = all.filter(i => !made.some(c => c.sp === i)), pool = fresh.length ? fresh : all; // no repeats while there are species left
+    const all = B.pool || (B.hd ? HD_SPECIES : PLAY_SPECIES), fresh = all.filter(i => !made.some(c => c.sp === i)), want = fresh.filter(i => (B.prefer || []).includes(i)), pool = want.length ? want : fresh.length ? fresh : all; // uncaught first, then no repeats while there are species left
     const sp = pool[Math.floor(R() * pool.length)], ideas = [], z0 = zones[n] * zw;
     for (const mult of B.sizes) for (let t = 0; t < 2; t++) {
       const c = newCritter(sp, owner);
@@ -934,7 +935,7 @@ function setView(v) {
   $('seekBar').classList.toggle('hidden', v !== 'seek');
   $('targets').classList.toggle('hidden', v !== 'seek');
   $('timer').classList.toggle('hidden', v === 'photo');
-  if (v !== 'seek') { $('botCursor').style.display = 'none'; if (round) round.z = 1; $('minimap').classList.add('hidden'); }
+  if (v !== 'seek') { $('botCursor').style.display = 'none'; if (round) round.z = 1; $('minimap').classList.add('hidden'); $('fsBtn').classList.add('hidden'); if ($('play').classList.contains('full')) setFull(false); }
   if (round) round.view = v;
   fit();
 }
@@ -1069,7 +1070,8 @@ function critterAt(ix, iy, pad, filter) {
   }
   return -1;
 }
-let seekPtr = null;
+let seekPtr = null, pinch = null;
+const ptrs = new Map(); // seek: the fingers on the scene (two = pinch zoom)
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   const p = toImage(e.clientX, e.clientY);
@@ -1077,22 +1079,37 @@ cv.addEventListener('pointerdown', e => {
     const i = critterAt(p.x, p.y, round.img.k, c => c.owner === cur()); if (i < 0) return;
     const c = round.critters[i]; beginDrag(i, e, p.x - c.x, p.y - c.y, 0);
   } else if (mode === 'seek') {
-    seekPtr = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: round.zx, ty: round.zy, moved: false };
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    if (ptrs.size === 2) { // a second finger: pinch, and no shot when the fingers lift
+      const [a, b] = [...ptrs.values()], st = $('stage').getBoundingClientRect();
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: round.z || 1, mx: (a.x + b.x) / 2 - st.left, my: (a.y + b.y) / 2 - st.top, tx: round.zx, ty: round.zy };
+      seekPtr = null;
+    } else if (ptrs.size === 1 && !pinch) seekPtr = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: round.zx, ty: round.zy, moved: false };
   }
 });
 cv.addEventListener('pointermove', e => {
-  if (!seekPtr || e.pointerId !== seekPtr.id || mode !== 'seek') return;
+  if (mode !== 'seek' || !ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()], st = $('stage').getBoundingClientRect(), z = clamp(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, 1, ZOOM_MAX);
+    const s0 = view.base * pinch.z, s1 = view.base * z, ix = (pinch.mx - pinch.tx) / s0, iy = (pinch.my - pinch.ty) / s0; // the scene point under the fingers stays under them
+    round.z = z; round.zx = (a.x + b.x) / 2 - st.left - ix * s1; round.zy = (a.y + b.y) / 2 - st.top - iy * s1; applyZoom();
+    return;
+  }
+  if (!seekPtr || e.pointerId !== seekPtr.id) return;
   const dx = e.clientX - seekPtr.x, dy = e.clientY - seekPtr.y;
   if (Math.abs(dx) + Math.abs(dy) > 8) seekPtr.moved = true;
   if (seekPtr.moved && pannable()) { round.zx = seekPtr.tx + dx; round.zy = seekPtr.ty + dy; applyZoom(); }
 });
 cv.addEventListener('pointerup', e => {
+  ptrs.delete(e.pointerId);
+  if (pinch) { if (!ptrs.size) pinch = null; return; }
   if (!seekPtr || e.pointerId !== seekPtr.id) return;
   const moved = seekPtr.moved; seekPtr = null;
   if (mode === 'seek' && !moved) { const p = toImage(e.clientX, e.clientY); seekTap(p.x, p.y, e.clientX, e.clientY); }
 });
-cv.addEventListener('pointercancel', () => { seekPtr = null; });
+cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); if (!ptrs.size) pinch = null; seekPtr = null; });
 // ---------- the view: the picture fits the screen; wide scenes fit the height and scroll sideways ----------
 const view = { base: 1 };
 function pannable() { return cv.width * view.base * (round.z || 1) > $('stage').clientWidth + 1 || (round.z || 1) > 1; }
@@ -1113,6 +1130,24 @@ function zoomTo(z) { // keep the middle of the screen where it is
   round.zx = aw / 2 - (aw / 2 - round.zx) * nw / old; round.zy = ah / 2 - (ah / 2 - round.zy) * nw / old; round.z = z; applyZoom();
 }
 $('zoomBtn').addEventListener('click', () => { if (mode !== 'seek') return; zoomTo(round.z > 1 ? 1 : 2.5); });
+$('stage').addEventListener('wheel', e => { // mouse wheel / trackpad: zoom around the pointer
+  if (mode !== 'seek' || !round || !round.img) return; e.preventDefault();
+  const st = $('stage').getBoundingClientRect(), sx = e.clientX - st.left, sy = e.clientY - st.top, s0 = view.base * (round.z || 1);
+  const z = clamp((round.z || 1) * Math.exp(-e.deltaY * 0.002), 1, ZOOM_MAX), s1 = view.base * z;
+  round.zx = sx - (sx - round.zx) / s0 * s1; round.zy = sy - (sy - round.zy) / s0 * s1; round.z = z; applyZoom();
+}, { passive: false });
+// full screen: only the scene, the timer and the count (plus the browser's own full screen where there is one)
+function setFull(on) {
+  const was = $('play').classList.contains('full');
+  $('play').classList.toggle('full', on); $('fsBtn').innerHTML = icon(on ? 'shrink' : 'full'); $('fsBtn').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+  try {
+    if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } catch (_) {}
+  if (was !== on) requestAnimationFrame(() => { const st = $('stage'), mid = round && round.img ? (st.clientWidth / 2 - round.zx) / (view.base * (round.z || 1)) : 0; fit(); if (round && round.img) { round.zx = st.clientWidth / 2 - mid * view.base * (round.z || 1); applyZoom(); } });
+}
+$('fsBtn').addEventListener('click', () => { if (mode === 'seek') setFull(!$('play').classList.contains('full')); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('play').classList.contains('full')) setFull(false); });
 // mini-map: the whole scene, where you are looking, and what you have found
 let miniThumb = null;
 function buildMinimap() {
@@ -1238,10 +1273,9 @@ function buildTargets() {
 function updateTargets() { document.querySelectorAll('#targets .tg').forEach((d, i) => d.classList.toggle('got', !!(round.critters[i] && round.critters[i].found))); }
 function startSeek(botSeeks) {
   mode = botSeeks ? 'botSeek' : 'seek'; audio();
-  round.z = 1; round.zx = 0; round.zy = 0; round.misses = 0; round.hints = 0; round.hintAt = clock + HINT_MS;
-  round.compares = 0; round.cmpUntil = 0; round.cmpLeft = game.kind === 'find' ? COMPARE_USES[FIND[game.fi].set] : 0;
-  $('hintBtn').classList.toggle('hidden', game.kind !== 'find'); $('cmpBtn').classList.toggle('hidden', game.kind !== 'find');
-  $('seekHint').textContent = game.kind === 'find' ? HAZARDS[FIND[game.fi].scene].name + ': ' + HAZARDS[FIND[game.fi].scene].info : 'Look for faint edges and shadows. Drag to look around when zoomed.';
+  round.z = 1; round.zx = 0; round.zy = 0; round.misses = 0;
+  $('fsBtn').classList.toggle('hidden', !!botSeeks); setFull(false);
+  $('seekHint').textContent = game.kind === 'find' ? HAZARDS[FIND[game.fi].scene].name + ': ' + HAZARDS[FIND[game.fi].scene].info : 'Look for faint edges and shadows. Pinch to zoom, drag to look around.';
   $('seekTools').classList.toggle('hidden', botSeeks); $('seekHint').classList.toggle('hidden', botSeeks);
   round.seekStart = clock; round.seekMs = round.seekMs || SEEK_MS; round.shots = round.critters.length + (round.extraShots !== undefined ? round.extraShots : EXTRA_SHOTS); round.lastTickSec = 99; round.endLeft = undefined; round.res = null;
   round.critters.forEach(c => { c.found = false; });
@@ -1285,30 +1319,7 @@ function updateSeekUI() {
   $('t2').textContent = 'Found ' + foundCount() + ' of ' + round.critters.length + ' · ' + round.shots + (round.shots === 1 ? ' shot' : ' shots') + ' · ' + (left / 1000).toFixed(1) + ' s';
   $('timerFill').style.width = (left / (round.seekMs || SEEK_MS) * 100) + '%';
   $('timer').classList.toggle('low', left <= 5000);
-  if (game.kind === 'find') {
-    const w = Math.max(0, round.hintAt - clock); $('hintBtn').textContent = w > 0 ? 'Hint ' + Math.ceil(w / 1000) + ' s' : 'Hint'; $('hintBtn').disabled = w > 0 || mode !== 'seek';
-    const on = comparing(); $('cmpBtn').textContent = on ? 'Comparing' : 'Compare ' + round.cmpLeft; $('cmpBtn').disabled = !on && (round.cmpLeft <= 0 || mode !== 'seek');
-    $('cmpBtn').classList.toggle('on', on); $('cmpBadge').classList.toggle('hidden', !on);
-  }
 }
-// Compare: while held (up to COMPARE_MS), the scene is drawn without the critters so you can spot what changed.
-const comparing = () => !!round && mode === 'seek' && game.kind === 'find' && clock < (round.cmpUntil || 0);
-$('cmpBtn').addEventListener('pointerdown', e => {
-  e.preventDefault(); if (mode !== 'seek' || game.kind !== 'find' || comparing() || round.cmpLeft <= 0) return;
-  round.cmpLeft--; round.compares++; round.cmpUntil = clock + COMPARE_MS; sfx.pick(); updateSeekUI();
-});
-['pointerup', 'pointerleave', 'pointercancel'].forEach(t => $('cmpBtn').addEventListener(t, () => { if (round && comparing()) { round.cmpUntil = 0; updateSeekUI(); } }));
-// A hint circles the area around one critter you haven't found (not the exact spot), and pans there.
-$('hintBtn').addEventListener('click', () => {
-  if (mode !== 'seek' || game.kind !== 'find' || clock < round.hintAt) return;
-  const left = round.critters.filter(c => !c.found); if (!left.length) return;
-  const c = left[Math.floor(Math.random() * left.length)], d = dims(c), r = Math.max(d.w, d.h) * 2.2, a = Math.random() * Math.PI * 2;
-  const x = c.x + d.w / 2 + Math.cos(a) * r * 0.4, y = c.y + d.h / 2 + Math.sin(a) * r * 0.4;
-  fx.push({ type: 'hint', x, y, r, t: 0, life: 240 });
-  round.hints++; round.hintAt = clock + HINT_MS; sfx.start();
-  const st = $('stage'), sc = view.base * (round.z || 1); round.zx = st.clientWidth / 2 - x * sc; round.zy = st.clientHeight / 2 - y * sc; applyZoom();
-  updateSeekUI();
-});
 function floatText(txt, cx, cy) {
   const st = $('stage').getBoundingClientRect(), el = document.createElement('div');
   el.className = 'float'; el.textContent = txt; el.style.left = (cx - st.left - 20) + 'px'; el.style.top = (cy - st.top - 26) + 'px';
@@ -1332,9 +1343,8 @@ function seekTap(ix, iy, cx, cy) {
     if (foundCount() === round.critters.length) endSeek(true);
   } else {
     round.shots--; round.misses = (round.misses || 0) + 1;
-    sfx.shot(); vibrate([60, 40, 60]);
+    sfx.shot(); vibrate(20);
     floatText('Miss', cx, cy);
-    cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake');
     fx.push({ type: 'miss', x: ix, y: iy, t: 0, life: 14 });
     if (round.shots <= 0) endSeek(false);
   }
@@ -1348,7 +1358,7 @@ function endSeek(all) {
   const hiders = round.hiders.map(h => { const cs = round.critters.filter(c => c.owner === h), survived = cs.filter(c => !c.found).length; return { owner: h, hid: cs.length, survived, pts: 2 * survived }; });
   round.res = { found, total: round.critters.length, bonus, seekerPts: found + bonus, hiders };
   game.results.push(round.res);
-  zoomTo(1); $('seekTools').classList.add('hidden'); $('seekHint').classList.add('hidden');
+  setFull(false); $('fsBtn').classList.add('hidden'); zoomTo(1); $('seekTools').classList.add('hidden'); $('seekHint').classList.add('hidden');
   game.players[round.seeker].score += round.res.seekerPts;
   hiders.forEach(h => { game.players[h.owner].score += h.pts; });
   $('botCursor').style.display = 'none';
@@ -1361,7 +1371,7 @@ function showResult() {
   if (game.kind === 'find') {
     const r = round.res;
     $('result').innerHTML = '<div class="big">' + (r.found === r.total ? 'You found all ' + r.total + '!' : 'You found ' + r.found + ' of ' + r.total) + '</div>' +
-      '<div class="line"><span>Time left</span><b>' + (round.endLeft / 1000).toFixed(1) + ' s</b></div><div class="line"><span>Missed shots</span><b>' + (round.misses || 0) + '</b></div><div class="line"><span>Hints used</span><b>' + (round.hints || 0) + '</b></div><div class="line"><span>Compares used</span><b>' + (round.compares || 0) + '</b></div>';
+      '<div class="line"><span>Time left</span><b>' + (round.endLeft / 1000).toFixed(1) + ' s</b></div><div class="line"><span>Missed shots</span><b>' + (round.misses || 0) + '</b></div>';
     $('result').classList.remove('hidden'); $('nextBtn').classList.remove('hidden'); $('nextBtn').textContent = 'See stars';
     return;
   }
@@ -1380,7 +1390,7 @@ $('nextBtn').addEventListener('click', () => {
 });
 function toFinal() {
   if (game.kind === 'level') return levelEnd();
-  if (game.kind === 'find') { game.misses = round.misses; game.hints = round.hints; game.compares = round.compares; game.caught = round.caught || []; return findEnd(); }
+  if (game.kind === 'find') { game.misses = round.misses; game.caught = round.caught || []; return findEnd(); }
   mode = 'final'; round = null;
   const best = Math.max(...game.players.map(p => p.score)), w = game.players.filter(p => p.score === best);
   $('winner').textContent = w.length === 1 ? w[0].name + ' wins!' : 'Tie: ' + w.map(p => p.name).join(' & ');
@@ -1495,7 +1505,7 @@ function startFind(i) {
     const pix = pixelate(img, img.naturalWidth || img.width, img.naturalHeight || img.height, 'scene', TINTS[F.tint]);
     round.img = pix; cv.width = pix.w; cv.height = pix.h;
     frameBuf = new Uint8ClampedArray(pix.data.length); frameImg = new ImageData(frameBuf, pix.w, pix.h);
-    round.critters = botHide(-1, F.n, Object.assign({ pool: rosterOf(F.scene) }, FIND_AI[FIND_SETS[F.set].id]), seeded(F.seed * 1000));
+    round.critters = botHide(-1, F.n, Object.assign({ pool: rosterOf(F.scene), prefer: rosterOf(F.scene).filter(sp => !isCaught(dexOf(sp))) }, FIND_AI[FIND_SETS[F.set].id]), seeded(F.seed * 1000));
     findIntro();
   });
 }
@@ -1505,12 +1515,13 @@ function findIntro() {
   $('passMeta').textContent = 'Find · ' + findCode(i);
   $('passLead').textContent = 'Somewhere in the';
   $('passName').textContent = sceneLabel(F.scene, F.tint);
-  $('passRole').textContent = F.n + ' Pixeleons hidden';
-  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Hints recharge every 20 s. Hold Compare to see the scene without Pixeleons (' + COMPARE_USES[F.set] + (COMPARE_USES[F.set] === 1 ? ' use' : ' uses') + '). Find them all with no misses, hints or compares for 3 stars.';
+  const fresh = round.critters.filter(c => !isCaught(dexOf(c.sp))).length;
+  $('passRole').textContent = F.n + ' Pixeleons hidden' + (fresh ? ' · ' + fresh + ' new' : '');
+  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Pinch to zoom in. Find them all with no misses for 3 stars.';
   $('passScores').closest('.card').classList.add('hidden');
   show('pass');
 }
-function findStars() { const r = game.results[0], need = Math.ceil(r.total * 0.6); return r.found === r.total ? (game.misses || game.hints || game.compares ? 2 : 3) : r.found >= need ? 1 : 0; }
+function findStars() { const r = game.results[0], need = Math.ceil(r.total * 0.6); return r.found === r.total ? (game.misses ? 2 : 3) : r.found >= need ? 1 : 0; }
 function findEnd() {
   mode = 'levelEnd';
   const i = game.fi, F = FIND[i], r = game.results[0], stars = findStars(), before = progress.find[i];
@@ -1559,7 +1570,6 @@ function render(now) {
   round.critters.forEach((c, i) => {
     const dragging = round.drag && round.drag.i === i && round.drag.over;
     if (!c.placed && !dragging) return;
-    if (comparing()) return; // Compare: the clean scene
     if (mode === 'hide' && c.owner !== cur()) return; // other hiders' critters stay secret
     drawCritter(frameBuf, c);
   });
@@ -1582,9 +1592,6 @@ function render(now) {
     f.t++;
     if (f.type === 'spark') { f.x += f.vx; f.y += f.vy; f.vy += 0.05 * k; ctx.globalAlpha = Math.max(0, 1 - f.t / f.life); ctx.fillStyle = f.c; ctx.fillRect(Math.round(f.x), Math.round(f.y), k, k); }
     else if (f.type === 'ring') { const r = (3 + f.t * 0.9) * k; ctx.globalAlpha = Math.max(0, 1 - f.t / f.life); ctx.fillStyle = '#ffffff'; for (let a = 0; a < 28; a++) { const t = a / 28 * Math.PI * 2; ctx.fillRect(Math.round(f.x + Math.cos(t) * r), Math.round(f.y + Math.sin(t) * r), k, k); } }
-    else if (f.type === 'hint') { // a thick dashed ring around the area: dark edge + yellow, gently pulsing
-      ctx.globalAlpha = Math.min(1, (f.life - f.t) / 40) * (0.85 + 0.15 * Math.sin(f.t / 6)); const n = Math.max(40, Math.round(f.r * 1.5)), d = Math.max(2, k);
-      for (const [col, rr, sz] of [['#1d2228', f.r, d + 2], ['#ffd84d', f.r, d]]) { ctx.fillStyle = col; for (let a = 0; a < n; a++) { if (a % 6 > 3) continue; const q = a / n * Math.PI * 2 + f.t / 90; ctx.fillRect(Math.round(f.x + Math.cos(q) * rr - sz / 2), Math.round(f.y + Math.sin(q) * rr - sz / 2), sz, sz); } } }
     else if (f.type === 'miss') { ctx.globalAlpha = Math.max(0, 1 - f.t / f.life); ctx.fillStyle = '#1d2228'; for (let n = -2; n <= 2; n++) { ctx.fillRect(Math.round(f.x + n * k), Math.round(f.y + n * k), k, k); ctx.fillRect(Math.round(f.x + n * k), Math.round(f.y - n * k), k, k); } }
     ctx.globalAlpha = 1;
   }
@@ -1642,7 +1649,7 @@ function goMenu() {
   if (round) { round.drag = null; round.img = null; } // throw the photo away
   $('ghost').style.display = 'none'; $('botCursor').style.display = 'none';
   frameBuf = null; frameImg = null; ctx.clearRect(0, 0, cv.width, cv.height);
-  mode = 'setup'; game = null; round = null; fx.length = 0;
+  mode = 'setup'; game = null; round = null; fx.length = 0; $('fsBtn').classList.add('hidden'); setFull(false);
   buildSetup(); show('setup');
 }
 $('menuBtn').addEventListener('click', () => {
@@ -1671,9 +1678,8 @@ window.__blend = {
   result() { return round ? round.res || null : null; },
   hiddenness() { return round && round.img ? hiddenness() : []; },
   hazard() { return hazardState(clock); },
-  comparing() { return comparing(); },
-  frameSum(x, y, w, h) { let t = 0; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const o = (j * round.img.w + i) * 4; t += frameBuf[o] + frameBuf[o + 1] + frameBuf[o + 2]; } return t; }, // scene + critters, before hazards and effects
-  get compareLeft() { return round ? round.cmpLeft : 0; },
+  get full() { return $('play').classList.contains('full'); },
+  setCaught(names) { progress.caught = names.slice(); saveProgress(); },
   skip(ms) { testClock.skip += ms; }, // test-only: fast-forward the game clock
   get progress() { return JSON.parse(JSON.stringify(progress)); },
   dex: DEX.map(d => Object.assign({}, d)),
