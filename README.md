@@ -25,6 +25,11 @@ Scenes:
 - **Backyard:** from the back door past the hose reel, gnome and shed, the veggie beds and wheelbarrow, to the sandbox, barbecue, patio and swing.
 - **Beach:** from the palms and striped umbrellas past the deck chairs, sandcastles and pier to the lifeguard tower and the surfboards.
 
+Each scene has its own hazard while you seek (milder on Easy, strongest on Hard):
+- **Beach, Sunset:** the sun goes down, so the beach gets darker every second.
+- **House, Power cuts:** the lights go out every 5 seconds, and the cuts get longer as time runs out.
+- **Backyard, Windy:** every 6 seconds a gust blows leaves across the yard.
+
 All three are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`), embedded in the page, and seen by day, at sunset or at night.
 
 - **Every level is fixed:** the same critters always sit in the same spots, so you can replay a level and share tips.
@@ -72,7 +77,7 @@ Hiders can use any critter unlocked in Levels. Other hiders' critters are invisi
 ## Test
 
 ```bash
-node tests/smoke.js        # ~40 s: party, painting, locked critters, Find mode, level win/unlock, level loss, saved progress
+node tests/smoke.js        # ~40 s: party, painting, locked critters, Find mode and its hazards, level win/unlock, level loss, saved progress
 node tests/bench_find.js   # ~10 s: how well the Find AI hides critters in each set
 node tests/screenshots.js  # optional: writes tests/shots/
 ```

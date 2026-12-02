@@ -272,6 +272,8 @@ const FREE_SPOT = () => {
     assert.strictEqual(fcs.length, 4); assert.ok(fcs.every(c => c.placed && c.owner === -1));
     const fh = await page.evaluate(() => __blend.hiddenness());
     assert.ok(fh.every(h => h >= 0.6), 'Easy critters are not obvious: ' + fh.map(h => h.toFixed(2)));
+    assert.match(await page.textContent('#seekHint'), /^Windy:/, 'Easy 1 is the backyard: wind hazard');
+    assert.strictEqual((await page.evaluate(() => __blend.hazard())).kind, 'backyard');
     assert.ok(await page.isVisible('#minimap'), 'map strip shown for wide scenes');
     let fbox = await page.locator('#cv').boundingBox(); const stg = await page.locator('#stage').boundingBox();
     assert.ok(fbox.width > stg.width + 50, 'scene is wider than the screen');
@@ -305,11 +307,35 @@ const FREE_SPOT = () => {
     await page.click('#leMap'); await page.waitForSelector('#levels.on');
     assert.ok(!(await page.isDisabled('.lv[data-find="1"]')), 'Easy 2 open after clearing Easy 1');
 
+    // each scene has its own hazard: beach gets darker, house has power cuts, backyard has gusts of leaves
+    const brightness = () => page.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); });
+    const playFind = async i => { await page.click(`.lv[data-find="${i}"]`); await page.waitForSelector('#readyBtn:visible', { timeout: 20000 }); await page.click('#readyBtn'); await page.waitForTimeout(150); };
+    await playFind(1);
+    assert.match(await page.textContent('#seekHint'), /^Sunset:/);
+    const b0 = await brightness(); assert.strictEqual((await page.evaluate(() => __blend.hazard())).dark, 0, 'beach starts in daylight');
+    await page.evaluate(() => __blend.skip(50000)); await page.waitForTimeout(120);
+    const bh = await page.evaluate(() => __blend.hazard()), b1 = await brightness();
+    assert.ok(bh.dark >= 0.4 && b1 < b0 * 0.7, 'the beach gets darker as time runs out: ' + bh.dark + ' ' + Math.round(b0) + ' -> ' + Math.round(b1));
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(15).fill(1) })));
+    await page.reload(); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    await playFind(2);
+    assert.match(await page.textContent('#seekHint'), /^Power cuts:/);
+    assert.strictEqual((await page.evaluate(() => __blend.hazard())).dark, 0, 'house lights on at the start');
+    await page.evaluate(() => __blend.skip(4700)); await page.waitForTimeout(120);
+    assert.ok((await page.evaluate(() => __blend.hazard())).dark > 0.9, 'house lights out just before 5 s');
+    await page.evaluate(() => __blend.skip(800)); await page.waitForTimeout(120);
+    assert.strictEqual((await page.evaluate(() => __blend.hazard())).dark, 0, 'house lights back on after the cut');
+    await page.reload(); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    await playFind(0);
+    await page.evaluate(() => __blend.skip(4300)); await page.waitForTimeout(120);
+    assert.ok((await page.evaluate(() => __blend.hazard())).gust > 0, 'backyard gust after 3 s');
+
     assert.deepStrictEqual(errors, [], 'no page errors');
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
     console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, fixed layout, hint recharges, timeout = 0 stars, Easy 2 opens');
+    console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {
     console.error('FAIL ', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | '));

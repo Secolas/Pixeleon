@@ -20,6 +20,7 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - A retry gives the same layout. The hint recharges after 20 s.
     - A timeout gives 0 stars, but the best stars are kept. Easy 2 then opens.
     - The Easy critters' hiddenness is ≥ 0.6.
+  - **Hazards:** the beach gets darker, the house lights go out just before 5 s and come back, and a backyard gust starts after 3 s.
   - **Always:** no page errors and no external requests.
 - `tests/bench_find.js`: the Find hiding benchmark. It loads all 15 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
 - `tests/screenshots.js`: writes `tests/shots/`.
@@ -45,6 +46,11 @@ To regenerate: run `python3 tests/fixtures/make_rooms.py /tmp/rooms` and/or `pyt
   - `startFind(i)` pixelates the scene with `SCENE_DETAIL` (1024×384, k 3, 64 colours, F 1, so the pixel art stays crisp; the detail key is 'scene'), then `botHide(-1, n, FIND_AI, seeded(seed))`. It's deterministic: the same level gives the same layout.
   - `findOpen(i)` = i is 0 or the previous level has stars. `progress.find[15]`.
   - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses and no hints.
+  - Hazards (`HAZARDS`, `hazardState(now)`, `drawHazard(now)`), only while seeking, keyed by `F.scene`, strength `HAZARD_POWER[set]` (0.6/0.8/1). They're drawn over the frame, below the found outlines, and never block taps:
+    - beach: a navy overlay that grows with elapsed time (up to 0.85 × power).
+    - house: a near-black overlay every `HOUSE_CYCLE` 5 s, lasting (600 + 700 × power) ms × (1 + elapsed share), with a short flicker.
+    - backyard: a leaf gust every `GUST_CYCLE` 6 s (first at 3 s) for `GUST_MS` 2.6 s, up to 1100 × power leaves over the whole scene.
+    - `__blend.hazard()` returns `{kind, dark, gust}`.
   - Hint: `HINT_MS` 20 s. A `fx` 'hint' ring sits around (not on) one unfound critter, and the view pans there.
 - **Seek:** `SEEK_MS` 30 s (Find uses `round.seekMs`), shots = critters + `EXTRA_SHOTS` (3), and only misses cost a shot. Hit pad = 2 × k.
 - **Score:** hiders get 2 per survivor. The seeker gets found + floor(msLeft/5000) when everything is found.
