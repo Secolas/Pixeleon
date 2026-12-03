@@ -282,6 +282,10 @@ const FREE_SPOT = () => {
     assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById('coach')).pointerEvents === 'none'), 'the coach never takes taps');
     assert.strictEqual(await page.evaluate(() => __blend.music()), 'game', 'the play track is on');
     assert.ok(await page.evaluate(() => document.querySelectorAll('#targets canvas.live').length === 4), 'targets bob');
+    const walk = () => page.evaluate(() => { const t = document.getElementById('timer').getBoundingClientRect(), w = document.getElementById('walker').getBoundingClientRect(), f = document.getElementById('timerFill').getBoundingClientRect();
+      return { on: w.width > 0 && getComputedStyle(document.getElementById('walker')).display !== 'none', nose: w.left + 6 - f.right, inside: w.right <= t.right + 6, above: w.bottom <= t.bottom }; });
+    const w0 = await walk();
+    assert.ok(w0.on && w0.inside && w0.above && w0.nose > -36 && w0.nose < 8, 'the mascot walks on the timer at the fill end: ' + JSON.stringify(w0));
     assert.strictEqual((await page.evaluate(() => __blend.hazard())).kind, 'backyard');
     assert.ok(await page.isVisible('#minimap'), 'map strip shown for wide scenes');
     let fbox = await page.locator('#cv').boundingBox(); const stg = await page.locator('#stage').boundingBox();
