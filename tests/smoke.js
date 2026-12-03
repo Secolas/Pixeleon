@@ -68,8 +68,8 @@ const FREE_SPOT = () => {
 (async () => {
   const browser = await chromium.launch();
   const errors = [], external = [];
-  const newPage = async () => {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const newPage = async size => {
+    const page = await browser.newPage(size || { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('request', r => { if (!/^(file|data|blob|about):/.test(r.url())) external.push(r.url()); });
@@ -177,11 +177,13 @@ const FREE_SPOT = () => {
     await page.click('#readyBtn');
     assert.strictEqual(await page.locator('#targets .tg').count(), 3);
     assert.strictEqual(await page.evaluate(() => __blend.shots), 6);
+    assert.ok(await page.isVisible('#lives svg.heart') && (await page.textContent('#livesN')) === '6', 'lives show as a heart and a number');
     await page.waitForTimeout(100);
     v = await page.evaluate(VERIFY); assert.deepStrictEqual(v.bad, []);
     const free = await page.evaluate(FREE_SPOT);
     await clickImage(page, free[0], free[1]);
     assert.strictEqual(await page.evaluate(() => __blend.shots), 5, 'a miss uses a shot');
+    assert.strictEqual(await page.textContent('#livesN'), '5', 'a miss costs a life');
     await page.click('#zoomBtn');
     assert.strictEqual(await page.evaluate(() => __blend.zoom), 2.5);
     await page.click('#zoomBtn');
@@ -267,7 +269,7 @@ const FREE_SPOT = () => {
 
     // ---------- Part 3: Find mode (critters already hidden in wide scenes you scroll) ----------
     await page.click('#findBtn'); await page.waitForSelector('#levels.on');
-    assert.strictEqual(await page.locator('.lv[data-find]').count(), 15, '3 sets x 5 Find levels');
+    assert.strictEqual(await page.locator('.lv[data-find]').count(), 20, '4 maps x 5 Find levels');
     assert.ok(await page.isDisabled('.lv[data-find="1"]'), 'Beach 1 locked at first');
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible', { timeout: 20000 });
     assert.match(await page.textContent('#passRole'), /4 Pixeleons hidden/);
@@ -278,6 +280,14 @@ const FREE_SPOT = () => {
     const fh = await page.evaluate(() => __blend.hiddenness());
     assert.ok(fh.every(h => h >= 0.6), 'Easy critters are not obvious: ' + fh.map(h => h.toFixed(2)));
     assert.match(await page.textContent('#seekHint'), /^Windy:/, 'Easy 1 is the backyard: wind hazard');
+    assert.strictEqual(await page.evaluate(() => __blend.coach()), 'look', 'first level: the coach says drag to look around');
+    assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById('coach')).pointerEvents === 'none'), 'the coach never takes taps');
+    assert.strictEqual(await page.evaluate(() => __blend.music()), 'game', 'the play track is on');
+    assert.ok(await page.evaluate(() => document.querySelectorAll('#targets canvas.live').length === 4), 'targets bob');
+    const walk = () => page.evaluate(() => { const t = document.getElementById('timer').getBoundingClientRect(), w = document.getElementById('walker').getBoundingClientRect(), f = document.getElementById('timerFill').getBoundingClientRect();
+      return { on: w.width > 0 && getComputedStyle(document.getElementById('walker')).display !== 'none', nose: w.left + 6 - f.right, inside: w.right <= t.right + 6, above: w.bottom <= t.bottom }; });
+    const w0 = await walk();
+    assert.ok(w0.on && w0.inside && w0.above && w0.nose > -36 && w0.nose < 8, 'the mascot walks on the timer at the fill end: ' + JSON.stringify(w0));
     assert.strictEqual((await page.evaluate(() => __blend.hazard())).kind, 'backyard');
     assert.ok(await page.isVisible('#minimap'), 'map strip shown for wide scenes');
     let fbox = await page.locator('#cv').boundingBox(); const stg = await page.locator('#stage').boundingBox();
@@ -326,8 +336,8 @@ const FREE_SPOT = () => {
     assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3);
     // the catch spin: a reel of the 4 found; tap stops it and catches exactly one of them
     const dex = await page.evaluate(() => __blend.dex), names = fcs.map(c => dex.find(d => d.sp === c.sp).name);
-    assert.strictEqual(dex.length, 18, '18 Pixeleons to collect');
-    assert.deepStrictEqual(dex.map(d => d.rar).join(''), '000112000112000112', '3 Common, 2 Rare, 1 Epic per map');
+    assert.strictEqual(dex.length, 24, '24 Pixeleons to collect');
+    assert.deepStrictEqual(dex.map(d => d.rar).join(''), '000112'.repeat(4), '3 Common, 2 Rare, 1 Epic per map');
     assert.ok(fcs.every(c => dex.find(d => d.sp === c.sp).scene === 'backyard'), 'Easy 1 only hides backyard Pixeleons');
     assert.strictEqual(new Set(fcs.map(c => c.sp)).size, 4, 'no repeats');
     assert.strictEqual((await page.evaluate(() => __blend.progress)).caught.length, 0, 'finding is not catching');
@@ -341,18 +351,21 @@ const FREE_SPOT = () => {
     assert.deepStrictEqual(pg.caught, [sp0.out], 'one catch per spin'); assert.strictEqual(pg.count[sp0.out], 1);
     assert.ok(await page.isVisible('#spinOut') && await page.isVisible('#leNext'));
     assert.match(await page.textContent('#spinText'), /New Pixeleon/);
+    assert.ok(await page.evaluate(() => __blend.settings.tutDone), 'passing the first level ends the lessons');
+    assert.strictEqual(await page.evaluate(() => __blend.music()), 'menu', 'menu track after the level');
     const odds = await page.evaluate(() => [__blend.spinOdds(['frog', 'bird', 'bug', 'owl'], 1), __blend.spinOdds(['frog', 'bird', 'bug', 'owl'], 2)]);
     assert.ok(odds[0].frog > odds[0].bug && odds[0].bug > odds[0].owl, 'Commons are likelier than Rares, Rares than Epics: ' + JSON.stringify(odds[0]));
     assert.ok(odds[1].owl > odds[0].owl * 1.5 && odds[1].mecha > odds[0].mecha * 1.5, 'more luck, more Epics and Mechas');
     assert.ok(odds[0].mecha > 0.02 && odds[0].mecha < 0.06, 'Mecha about 4% at luck 1');
     // maps: the beach opens after a backyard level, the house stays locked
     await page.click('#leMap'); await page.waitForSelector('#levels.on');
-    assert.strictEqual(await page.locator('#lvgrid .mapcard').count(), 3); assert.strictEqual(await page.locator('#lvgrid .mapcard.locked').count(), 1);
+    assert.strictEqual(await page.locator('#lvgrid .mapcard').count(), 4); assert.strictEqual(await page.locator('#lvgrid .mapcard.locked').count(), 2, 'house and forest locked');
     assert.ok(!(await page.isDisabled('.lv[data-find="1"]')) && await page.isDisabled('.lv[data-find="2"]'), 'beach 1 open, house 1 locked');
     assert.ok(await page.isVisible('#dailyBtn'), 'daily expedition');
     // the map's uncaught Pixeleons are hidden first
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible');
     assert.match(await page.textContent('#passRole'), /· 4 new/);
+    assert.doesNotMatch(await page.textContent('#passInfo'), /painting themselves/, 'no lesson on a replay');
     const again = (await page.evaluate(() => __blend.critters())).map(c => c.sp);
     assert.ok(!again.includes(dex.find(d => d.name === sp0.out).sp), 'the caught one makes room for uncaught ones');
     // with the same collection, a level always hides the same critters in the same spots
@@ -407,23 +420,128 @@ const FREE_SPOT = () => {
     await playFind(0);
     await page.evaluate(() => __blend.skip(4300)); await page.waitForTimeout(120);
     assert.ok((await page.evaluate(() => __blend.hazard())).gust > 0, 'backyard gust after 3 s');
+    // the forest opens once a house level is cleared; its fog rolls in waves (thickest at 3.5 s)
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(15).fill(1) })));
+    await page.reload(); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    assert.ok(!(await page.isDisabled('.lv[data-find="15"]')) && await page.isDisabled('.lv[data-find="16"]'), 'Forest 1 open, Forest 2 locked');
+    await playFind(15);
+    assert.match(await page.textContent('#seekHint'), /^Fog:/);
+    const fog0 = (await page.evaluate(() => __blend.hazard())).fog, fb0 = await brightness();
+    await page.evaluate(() => __blend.skip(3500 - (60000 - __blend.timeLeft()))); await page.waitForTimeout(150);
+    const fog1 = (await page.evaluate(() => __blend.hazard())).fog, fb1 = await brightness();
+    assert.ok(fog0 > 0 && fog1 > fog0 * 1.8 && fb1 > fb0, 'forest fog thickens in a wave and brightens the scene: ' + fog0 + ' -> ' + fog1 + ', ' + Math.round(fb0) + ' -> ' + Math.round(fb1));
+
+    // house power cuts with Reduce flashing: they fade in (no blink) and still go dark by 4.7 s
+    await page.evaluate(() => localStorage.setItem('blendIn.v5', JSON.stringify({ calm: true })));
+    await page.reload(); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    await playFind(2);
+    await page.evaluate(() => __blend.skip(3300 - (60000 - __blend.timeLeft())));
+    let d1 = 0; for (let i = 0; i < 80 && !d1; i++) { await page.waitForTimeout(20); d1 = (await page.evaluate(() => __blend.hazard())).dark; } // the first dark frame of the cut
+    assert.ok(d1 > 0 && d1 < 0.9, 'calm: the cut fades in instead of snapping or blinking: ' + d1);
+    await page.evaluate(() => __blend.skip(4700 - (60000 - __blend.timeLeft()))); await page.waitForTimeout(40);
+    assert.ok((await page.evaluate(() => __blend.hazard())).dark > 0.9, 'calm: still dark just before 5 s');
+
+    // the app shell: settings, the Android/browser back button, the installable-app files
+    await page.evaluate(() => localStorage.removeItem('blendIn.v5'));
+    await page.reload(); await page.waitForFunction(() => __blend.mode === 'setup');
+    const root = path.resolve(__dirname, '..'), fs = require('fs');
+    assert.strictEqual(await page.locator('link[rel=manifest]').count(), 1, 'manifest linked');
+    const man = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+    assert.ok(man.name === 'Pixeleon' && man.icons.some(i => i.purpose === 'maskable') && man.icons.every(i => fs.existsSync(path.join(root, i.src))), 'manifest names the app and its icons exist');
+    assert.ok(['sw.js', 'privacy.html'].every(f => fs.existsSync(path.join(root, f))), 'offline worker and privacy page');
+    assert.ok(await page.isVisible('#setBtn') && !(await page.isVisible('#menuBtn')), 'home: settings gear, no menu button');
+    await page.click('#setBtn'); await page.waitForSelector('#settings.on');
+    assert.ok(!(await page.isVisible('#setBtn')) && !(await page.isVisible('#menuBtn')), 'settings: no gear or menu');
+    assert.ok(await page.evaluate(() => __blend.music() === 'menu'), 'menu music plays');
+    await page.click('#musSeg button[data-v=false]'); assert.strictEqual(await page.evaluate(() => __blend.music()), '', 'Music off stops it');
+    await page.click('#musSeg button[data-v=true]');
+    await page.click('#vibSeg button[data-v=false]'); await page.click('#calmSeg button[data-v=true]'); await page.click('#sndSeg button[data-v=false]');
+    assert.deepStrictEqual(await page.evaluate(() => { const s = __blend.settings; return [s.vibrate, s.calm, s.muted]; }), [false, true, true], 'toggles change the settings');
+    assert.match(await page.getAttribute('#settings a[href="privacy.html"]', 'href'), /privacy/);
+    await page.goBack(); await page.waitForTimeout(100); // the real back button: the guard entry catches it
+    assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'back closes settings');
+    assert.ok(page.url().endsWith('index.html'), 'back stayed in the game');
+    await page.reload(); await page.waitForFunction(() => __blend.mode === 'setup');
+    assert.deepStrictEqual(await page.evaluate(() => { const s = __blend.settings; return [s.vibrate, s.calm, s.muted]; }), [false, true, true], 'settings kept after a reload');
+    assert.strictEqual(await page.evaluate(() => __blend.back()), true, 'first back on home: stay');
+    assert.match(await page.textContent('#toast'), /back again to exit/);
+    assert.strictEqual(await page.evaluate(() => __blend.back()), false, 'second back on home: leave the app');
+    await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    await page.evaluate(() => __blend.back()); assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'back from a menu goes home');
+    await page.click('#findBtn'); await page.waitForSelector('#levels.on'); await playFind(0);
+    await page.click('#fsBtn'); assert.ok(await page.evaluate(() => __blend.full));
+    await page.evaluate(() => __blend.back()); assert.ok(!(await page.evaluate(() => __blend.full)) && await page.evaluate(() => __blend.mode) === 'seek', 'back leaves full screen first');
+    await page.evaluate(() => __blend.back()); assert.match(await page.textContent('#menuBtn'), /Leave game/, 'mid-game back asks first');
+    await page.evaluate(() => __blend.back()); assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'a second back leaves the game');
+    await page.click('#setBtn'); await page.waitForSelector('#settings.on');
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(1), find: Array(20).fill(2), caught: ['frog'] })));
+    await page.click('#setDone'); await page.reload(); await page.click('#setBtn');
+    assert.match(await page.textContent('#progHint'), /^49 stars · 1 of 24/);
+    await page.click('#resetBtn'); assert.match(await page.textContent('#resetBtn'), /Tap again/);
+    assert.strictEqual(await page.evaluate(() => __blend.progress.caught.length), 1, 'the first tap only asks');
+    await page.click('#resetBtn');
+    assert.ok(await page.evaluate(() => __blend.progress.caught.length === 0 && __blend.progress.find.every(v => !v)), 'the second tap resets progress');
+    assert.ok(await page.isVisible('#setup.on') && await page.isVisible('#settings.on'), 'settings is a pop-up over home');
+
+    // sync code: copy a save to another device, where it merges (best of both, nothing lost)
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: [3, 2, 1, 0, 0, 0, 0, 0, 0], find: [3, 3, 2, 1].concat(Array(16).fill(0)), caught: ['frog', 'crab'], mecha: ['crab'], count: { frog: 4, crab: 1 }, daily: '2026-11-30' })));
+    await page.reload(); await page.click('#setBtn'); await page.waitForSelector('#settings.on');
+    const code = (await page.textContent('#syncCode')).trim();
+    assert.match(code, /^PX(-[0-9A-HJKMNP-TV-Z]{1,4})+$/, 'code is grouped Crockford base32');
+    assert.ok(code.length < 60, 'code is short: ' + code.length);
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: [1, 3, 0, 0, 0, 0, 0, 0, 0], find: Array(20).fill(0), caught: ['cat'], count: { cat: 2 }, daily: '2026-12-01' })));
+    await page.reload(); await page.click('#setBtn'); await page.waitForSelector('#settings.on');
+    await page.fill('#syncIn', code.toLowerCase().replace(/-/g, ' ').replace(/0/g, 'o')); await page.click('#syncLoad');
+    assert.match(await page.textContent('#toast'), /Synced: \+2 Pixeleons/);
+    const merged = await page.evaluate(() => __blend.progress);
+    assert.deepStrictEqual(merged.stars.slice(0, 3), [3, 3, 1], 'stars take the best of both');
+    assert.deepStrictEqual(merged.find.slice(0, 5), [3, 3, 2, 1, 0]);
+    assert.deepStrictEqual([...merged.caught].sort(), ['cat', 'crab', 'frog'], 'catches are joined');
+    assert.deepStrictEqual([merged.mecha, merged.count.frog, merged.count.cat, merged.daily], [['crab'], 4, 2, '2026-12-01']);
+    const bad = code.slice(0, -1) + (code.endsWith('A') ? 'B' : 'A');
+    assert.strictEqual(await page.evaluate(c => __blend.loadCode(c), bad), null, 'a mistyped code is refused');
+    assert.match(await page.textContent('#toast'), /doesn't look right/);
+    assert.strictEqual(await page.evaluate(() => __blend.loadCode(__blend.syncCode()).caught), 0, 'loading your own code adds nothing');
+    await page.click('#setClose'); assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'the X closes settings');
 
     // the collection: home row and the Pixeleons tab (caught = coloured, the rest are ??? silhouettes)
-    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(15).fill(0), caught: ['frog', 'crab', 'cat'] })));
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(20).fill(0), caught: ['frog', 'crab', 'cat'] })));
     await page.reload();
-    assert.match(await page.textContent('#dexLabel'), /3 of 18/);
+    assert.match(await page.textContent('#dexLabel'), /3 of 24/);
     await page.click('#dexBtn'); await page.waitForSelector('#levels.on');
-    assert.strictEqual(await page.locator('.dexcard').count(), 18);
-    assert.strictEqual(await page.locator('.dexcard .nm:not(:text("???"))').count(), 3, '3 caught, 15 still ???');
+    assert.strictEqual(await page.locator('.dexcard').count(), 24);
+    assert.strictEqual(await page.locator('.dexcard .nm:not(:text("???"))').count(), 3, '3 caught, 21 still ???');
     assert.match(await page.textContent('.dexcard[data-dex="8"] .nm'), /Crab/);
+
+    // desktop (1440 x 900): the wide scene fills the play area, the bars stay readable, and the keys look around, zoom and compare
+    const dp = await newPage({ viewport: { width: 1440, height: 900 } });
+    await dp.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(20).fill(1) })));
+    await dp.reload(); await dp.click('#findBtn'); await dp.waitForSelector('#levels.on');
+    assert.strictEqual(await dp.evaluate(() => getComputedStyle(document.querySelector('.regions')).gridTemplateColumns.split(' ').length), 4, 'the 4 maps side by side on a desktop');
+    await dp.click('.lv[data-find="15"]'); await dp.waitForSelector('#readyBtn:visible', { timeout: 20000 });
+    assert.match(await dp.textContent('#passInfo'), /hold C to compare/);
+    await dp.click('#readyBtn'); await dp.waitForTimeout(200);
+    const box = await dp.evaluate(() => { const c = document.getElementById('cv').getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(), t = document.getElementById('targets').getBoundingClientRect(); return { cw: c.width, ch: c.height, sw: s.width, sh: s.height, tw: t.width }; });
+    assert.ok(box.cw >= box.sw - 1 && box.ch >= box.sh - 1, 'the scene fills the stage: ' + JSON.stringify(box));
+    assert.ok(box.tw <= 961, 'the target bar keeps a readable width');
+    const vx = () => dp.evaluate(() => __blend.pan()), x0 = (await vx()).zx;
+    await dp.keyboard.press('ArrowRight'); assert.ok((await vx()).zx < x0, 'the right arrow looks right');
+    await dp.keyboard.press('+'); assert.ok((await vx()).z > 1.2, '+ zooms in');
+    await dp.keyboard.press('0'); assert.strictEqual((await vx()).z, 1, '0 resets the zoom');
+    await dp.keyboard.down('c'); assert.ok(await dp.evaluate(() => __blend.comparing()), 'holding C compares');
+    await dp.keyboard.up('c'); assert.ok(!(await dp.evaluate(() => __blend.comparing())), 'letting go of C stops');
+    assert.strictEqual(await dp.evaluate(() => __blend.compareLeft), 2, 'a compare costs one of the 3 Easy uses');
+    await dp.close();
 
     assert.deepStrictEqual(errors, [], 'no page errors');
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
-    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
-    console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 3 maps (beach opens, house locked), daily, collection row + tab 3 of 18');
-    console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts');
+    console.log('      find: first-level coach, music, wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
+    console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 4 maps (beach opens, house and forest locked), daily, collection row + tab 3 of 24');
+    console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts, forest fog waves');
+    console.log('      app: settings (sound, music, vibration, reduce flashing, reset), back button (settings, full screen, leave game, exit), manifest + icons + offline worker + privacy page');
+    console.log('      desktop: scene fills the stage, 4 maps in a row, keys pan, zoom and compare');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {
     console.error('FAIL ', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | '));
