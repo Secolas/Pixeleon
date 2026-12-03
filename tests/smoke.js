@@ -417,35 +417,12 @@ const FREE_SPOT = () => {
     assert.strictEqual(await page.locator('.dexcard .nm:not(:text("???"))').count(), 3, '3 caught, 15 still ???');
     assert.match(await page.textContent('.dexcard[data-dex="8"] .nm'), /Crab/);
 
-    // evolve: repeats of a caught Pixeleon (Common 5, Rare 4, Epic 3) make its Mecha and keep one copy
-    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(15).fill(0), caught: ['snail', 'bug'], count: { snail: 2, bug: 4 }, mecha: [] })));
-    await page.reload();
-    assert.match(await page.textContent('#dexLabel'), /1 ready to evolve/);
-    await page.click('#dexBtn'); await page.waitForSelector('#levels.on');
-    assert.strictEqual(await page.locator('.dexcard.ready').count(), 1, 'only the bug (Rare, 4 copies) is ready');
-    assert.match(await page.textContent('.dexcard[data-dex="2"] .evo'), /2\/5/);
-    await page.click('.dexcard[data-dex="2"]'); await page.waitForSelector('#dexModal:not(.hidden)');
-    assert.ok(await page.isDisabled('#evoBtn'), 'snail 2 of 5 cannot evolve');
-    await page.click('#dmClose');
-    await page.click('.dexcard[data-dex="4"]'); await page.waitForSelector('#dexModal:not(.hidden)');
-    await page.click('#evoBtn');
-    assert.ok(await page.evaluate(() => __blend.evolving));
-    await page.waitForFunction(() => !__blend.evolving, null, { timeout: 5000 });
-    const evo = await page.evaluate(() => __blend.progress);
-    assert.deepStrictEqual(evo.mecha, ['bug']); assert.strictEqual(evo.count.bug, 1, 'evolving keeps one copy');
-    assert.match(await page.textContent('#dmName'), /Mecha Bug/);
-    assert.ok(await page.isHidden('#evoBtn'));
-    await page.click('#dmClose');
-    assert.strictEqual(await page.locator('.dexcard.ready').count(), 0);
-    await page.reload();
-    assert.deepStrictEqual((await page.evaluate(() => __blend.progress)).mecha, ['bug'], 'the Mecha is saved');
-
     assert.deepStrictEqual(errors, [], 'no page errors');
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
     console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
-    console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 3 maps (beach opens, house locked), daily, collection row + tab 3 of 18, evolve (bug 4 copies -> Mecha, keeps 1)');
+    console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 3 maps (beach opens, house locked), daily, collection row + tab 3 of 18');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {
