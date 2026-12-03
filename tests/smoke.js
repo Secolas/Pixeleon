@@ -266,7 +266,7 @@ const FREE_SPOT = () => {
     // ---------- Part 3: Find mode (critters already hidden in wide scenes you scroll) ----------
     await page.click('#findBtn'); await page.waitForSelector('#levels.on');
     assert.strictEqual(await page.locator('.lv[data-find]').count(), 15, '3 sets x 5 Find levels');
-    assert.ok(await page.isDisabled('.lv[data-find="1"]'), 'Easy 2 locked at first');
+    assert.ok(await page.isDisabled('.lv[data-find="1"]'), 'Beach 1 locked at first');
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible', { timeout: 20000 });
     assert.match(await page.textContent('#passRole'), /4 Pixeleons hidden/);
     await page.click('#readyBtn'); await page.waitForTimeout(300);
@@ -284,7 +284,8 @@ const FREE_SPOT = () => {
     const fbox2 = await page.locator('#cv').boundingBox();
     assert.ok(fbox2.x < fbox.x - 100, 'dragging scrolls the scene');
     assert.strictEqual(await page.evaluate(() => __blend.shots), 9, 'scrolling is not a shot');
-    assert.strictEqual(await page.locator('#hintBtn, #cmpBtn').count(), 0, 'no hint or compare: no cheats');
+    assert.ok(await page.isDisabled('#hintBtn'), 'hint starts charging');
+    assert.match(await page.textContent('#cmpBtn'), /luck/, 'Compare shows its luck price');
     // pinch zoom: two fingers apart zoom in around them, and lifting them is not a shot
     const pinchZoom = async (from, to) => page.evaluate(([from, to]) => {
       const cv = document.getElementById('cv'), st = document.getElementById('stage').getBoundingClientRect(), cx = st.left + st.width / 2, cy = st.top + st.height / 2;
@@ -321,30 +322,66 @@ const FREE_SPOT = () => {
     await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
     assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 3, 'all found, no misses = 3 stars');
     assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3);
-    // catching: the 4 Pixeleons found are caught for good, all from the backyard's own 6
-    const dex = await page.evaluate(() => __blend.dex), caught = (await page.evaluate(() => __blend.progress)).caught;
+    // the catch spin: a reel of the 4 found; tap stops it and catches exactly one of them
+    const dex = await page.evaluate(() => __blend.dex), names = fcs.map(c => dex.find(d => d.sp === c.sp).name);
     assert.strictEqual(dex.length, 18, '18 Pixeleons to collect');
-    assert.deepStrictEqual(caught.slice().sort(), fcs.map(c => dex.find(d => d.sp === c.sp).name).sort(), 'every find is caught');
+    assert.deepStrictEqual(dex.map(d => d.rar).join(''), '000112000112000112', '3 Common, 2 Rare, 1 Epic per map');
     assert.ok(fcs.every(c => dex.find(d => d.sp === c.sp).scene === 'backyard'), 'Easy 1 only hides backyard Pixeleons');
     assert.strictEqual(new Set(fcs.map(c => c.sp)).size, 4, 'no repeats');
-    assert.match(await page.textContent('#leUnlockTitle'), /new Pixeleons/);
-    // the map's uncaught Pixeleons are hidden first, so all 6 can be caught
-    await page.click('#leRetry'); await page.waitForSelector('#readyBtn:visible');
-    assert.match(await page.textContent('#passRole'), /· 2 new/);
-    const again = (await page.evaluate(() => __blend.critters())).map(c => c.sp), backyard = dex.filter(d => d.scene === 'backyard').map(d => d.sp);
-    assert.ok(backyard.filter(sp => !fcs.some(c => c.sp === sp)).every(sp => again.includes(sp)), 'the 2 uncaught backyard Pixeleons are in the retry');
+    assert.strictEqual((await page.evaluate(() => __blend.progress)).caught.length, 0, 'finding is not catching');
+    assert.ok(await page.isVisible('#leSpin') && !(await page.isVisible('#leNext')), 'the spin comes first');
+    let sp0 = await page.evaluate(() => __blend.spin);
+    assert.strictEqual(sp0.state, 'spin'); assert.deepStrictEqual(sp0.found.slice().sort(), names.slice().sort());
+    assert.ok(Math.abs(sp0.luck - 0.7 * 1.25) < 1e-9, 'Easy, 3 stars, no help: luck 0.875');
+    await page.click('#reel'); await page.waitForFunction(() => __blend.spin.state === 'done', null, { timeout: 4000 });
+    sp0 = await page.evaluate(() => __blend.spin); const pg = await page.evaluate(() => __blend.progress);
+    assert.ok(names.includes(sp0.out), 'the spin lands on one you found');
+    assert.deepStrictEqual(pg.caught, [sp0.out], 'one catch per spin'); assert.strictEqual(pg.count[sp0.out], 1);
+    assert.ok(await page.isVisible('#spinOut') && await page.isVisible('#leNext'));
+    assert.match(await page.textContent('#spinText'), /New Pixeleon/);
+    const odds = await page.evaluate(() => [__blend.spinOdds(['frog', 'bird', 'bug', 'owl'], 1), __blend.spinOdds(['frog', 'bird', 'bug', 'owl'], 2)]);
+    assert.ok(odds[0].frog > odds[0].bug && odds[0].bug > odds[0].owl, 'Commons are likelier than Rares, Rares than Epics: ' + JSON.stringify(odds[0]));
+    assert.ok(odds[1].owl > odds[0].owl * 1.5 && odds[1].mecha > odds[0].mecha * 1.5, 'more luck, more Epics and Mechas');
+    assert.ok(odds[0].mecha > 0.02 && odds[0].mecha < 0.06, 'Mecha about 4% at luck 1');
+    // maps: the beach opens after a backyard level, the house stays locked
+    await page.click('#leMap'); await page.waitForSelector('#levels.on');
+    assert.strictEqual(await page.locator('.mapcard').count(), 3); assert.strictEqual(await page.locator('.mapcard.locked').count(), 1);
+    assert.ok(!(await page.isDisabled('.lv[data-find="1"]')) && await page.isDisabled('.lv[data-find="2"]'), 'beach 1 open, house 1 locked');
+    assert.ok(await page.isVisible('#dailyBtn'), 'daily expedition');
+    // the map's uncaught Pixeleons are hidden first
+    await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible');
+    assert.match(await page.textContent('#passRole'), /· 4 new/);
+    const again = (await page.evaluate(() => __blend.critters())).map(c => c.sp);
+    assert.ok(!again.includes(dex.find(d => d.name === sp0.out).sp), 'the caught one makes room for uncaught ones');
     // with the same collection, a level always hides the same critters in the same spots
     await page.evaluate(() => __blend.setCaught([]));
     await page.click('#menuBtn'); if (!(await page.isVisible('#setup.on'))) await page.click('#menuBtn');
     await page.waitForSelector('#setup.on'); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible'); await page.click('#readyBtn'); await page.waitForTimeout(200);
     assert.deepStrictEqual((await page.evaluate(() => __blend.critters())).map(c => [c.sp, c.x, c.y]), fcs.map(c => [c.sp, c.x, c.y]), 'fixed levels');
+    // Compare: hold to see the clean scene (Easy has 3 uses, up to 3 s each)
+    assert.strictEqual(await page.evaluate(() => __blend.compareLeft), 3);
+    const pxAt = () => page.evaluate(c => __blend.frameSum(c.x, c.y, 24, 24), fcs[0]);
+    const withCritter = await pxAt();
+    const cb = await page.locator('#cmpBtn').boundingBox();
+    await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await page.mouse.down(); await page.waitForTimeout(120);
+    assert.ok(await page.evaluate(() => __blend.comparing()) && await page.isVisible('#cmpBadge'), 'holding Compare shows the clean scene');
+    assert.notStrictEqual(await pxAt(), withCritter, 'critters are not drawn while comparing');
+    await page.evaluate(() => __blend.skip(3100)); await page.waitForTimeout(120);
+    assert.ok(!(await page.evaluate(() => __blend.comparing())), 'a compare lasts at most 3 s');
+    await page.mouse.up();
+    assert.strictEqual(await page.evaluate(() => __blend.compareLeft), 2, 'one compare used');
+    assert.strictEqual(await pxAt(), withCritter, 'critters are back');
+    await page.evaluate(() => __blend.skip(21000)); await page.waitForTimeout(100);
+    assert.ok(!(await page.isDisabled('#hintBtn')), 'hint recharged after 20 s');
+    await page.click('#hintBtn');
     await page.evaluate(() => __blend.skip(70000)); await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
     await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
     assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 0, 'nothing found in time = 0 stars');
+    assert.ok(!(await page.isVisible('#leSpin')) && await page.isVisible('#leRetry'), 'no spin without a pass');
     assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3, 'best stars kept');
     await page.click('#leMap'); await page.waitForSelector('#levels.on');
-    assert.ok(!(await page.isDisabled('.lv[data-find="1"]')), 'Easy 2 open after clearing Easy 1');
+    assert.ok(!(await page.isDisabled('.lv[data-find="1"]')), 'Beach 1 open after clearing Backyard 1');
 
     // each scene has its own hazard: beach gets darker, house has power cuts, backyard has gusts of leaves
     const brightness = () => page.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); });
@@ -360,7 +397,7 @@ const FREE_SPOT = () => {
     await playFind(2);
     assert.match(await page.textContent('#seekHint'), /^Power cuts:/);
     assert.strictEqual((await page.evaluate(() => __blend.hazard())).dark, 0, 'house lights on at the start');
-    await page.evaluate(() => __blend.skip(4700)); await page.waitForTimeout(120);
+    await page.evaluate(() => __blend.skip(4700 - (60000 - __blend.timeLeft()))); await page.waitForTimeout(60); // land at 4.7 s, whatever real time has passed
     assert.ok((await page.evaluate(() => __blend.hazard())).dark > 0.9, 'house lights out just before 5 s');
     await page.evaluate(() => __blend.skip(800)); await page.waitForTimeout(120);
     assert.strictEqual((await page.evaluate(() => __blend.hazard())).dark, 0, 'house lights back on after the cut');
@@ -382,8 +419,8 @@ const FREE_SPOT = () => {
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
-    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, no hint/compare, pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
-    console.log('      pixeleons: finds are caught (backyard roster, no repeats), collection row + tab 3 of 18');
+    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
+    console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 3 maps (beach opens, house locked), daily, collection row + tab 3 of 18');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {

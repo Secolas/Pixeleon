@@ -26,11 +26,13 @@ In Find the critters are 32 × 32 PixelLab sprites drawn one pixel per pixel, li
 
 The hidden critters are **Pixeleons**. Each map has its own 6, so there are 18 to collect:
 
-- **Backyard:** frog, snail, bird, bug, owl, hedgehog (#1–6)
-- **Beach:** fish, crab, starfish, seagull, turtle, octopus (#7–12)
-- **House:** cat, mouse, lizard, blob, spider, hamster (#13–18)
+- **Backyard:** frog, snail, bird (Common), bug, hedgehog (Rare), owl (Epic) (#1–6)
+- **Beach:** fish, crab, starfish (Common), seagull, turtle (Rare), octopus (Epic) (#7–12)
+- **House:** mouse, blob, hamster (Common), cat, spider (Rare), lizard (Epic) (#13–18)
 
-Finding a Pixeleon in any Find level catches it for good, even if you don't pass the level. The home screen shows your collection (uncaught ones are silhouettes), and the **Pixeleons** tab lists each map's 6 with their numbers. Vs Bot and Party use your **team**: the 10 paintable Pixeleons you unlock by beating the bot.
+Every Pixeleon also has a **Mecha** form (steel and gold), the rarest catch of all.
+
+**The catch spin:** finding Pixeleons doesn't catch them. Pass a level (1 star or more) and a reel spins through the Pixeleons you found; tap it to stop (it stops by itself after 6 s). It lands on one of them: Commons are the likeliest (weights 60 / 28 / 12), and **luck** lifts the Rare and Epic weights and the Mecha chance (4% × luck). Luck = difficulty (Easy 0.7, Medium 1, Hard 1.5) × stars (0.8 / 1 / 1.25) × 0.75 per hint × 0.85 per compare, and ×1.5 on the daily expedition. You can always get the Commons; the rare ones are why you come back. Repeats count up (×3) in the collection. The home screen shows your collection (uncaught ones are silhouettes), and the **Pixeleons** tab lists each map's 6 with their numbers, rarity, count and Mecha. Vs Bot and Party use your **team**: the 10 paintable Pixeleons you unlock by beating the bot.
 
 Scenes:
 - **House:** one open-plan home: a living room with sofa, bookshelves and posters, a dining table, then the kitchen with stove, hood and fridge.
@@ -44,12 +46,14 @@ Each scene has its own hazard while you seek (milder on Easy, strongest on Hard)
 
 All three are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`), embedded in the page, and seen by day, at sunset or at night.
 
-- **Uncaught first:** a level hides the map's Pixeleons you haven't caught yet before any you have, so every map's 6 can be caught (the intro says how many are new).
+- **Maps:** the Find tab shows the 3 maps as an adventure, 5 levels each from Easy to Hard: Backyard, then Beach, then House. A map opens when you clear any level of the one before it; inside a map, each level opens the next.
+- **Daily expedition:** one Medium level a day on an open map, the same for everyone that day, with luck ×1.5. Its spin can be claimed once a day.
+- **Uncaught first:** a level hides the map's Pixeleons you haven't caught yet before any you have (the intro says how many are new).
 - **Every level is fixed:** with the same collection, the same critters always sit in the same spots.
-- **No hints, no compare:** just your eyes. Pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
+- **Help costs luck:** Hint (recharges every 20 s, circles the area around one critter) costs 25% luck; Compare (hold to see the scene without the critters, up to 3 s; Easy 3 uses, Medium 2, Hard 1) costs 15%.
+- **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
 - **A miss** uses a shot and shows a small X; there's no screen shake.
-- **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses.
-- **Unlocks:** any star opens the next level. The last level of a set opens the next set. Your best stars are kept.
+- **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares. Your best stars are kept.
 
 ## Levels (vs the bot)
 

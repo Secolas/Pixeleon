@@ -15,15 +15,17 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - L2 is lost: no unlock, and L3 stays locked.
     - Progress survives a reload.
   - **Find:**
-    - There are 15 levels, and Easy 2 starts locked.
+    - There are 15 levels on 3 map cards, and Beach 1 starts locked.
     - The scene is wider than the screen. A drag scrolls it and doesn't cost a shot.
     - The map strip brings each critter on screen. Finding all 4 gives 3 stars.
-    - There's no Hint or Compare button. A pinch zooms in and out (1–4x) and isn't a shot, the mouse wheel zooms, and full screen hides the bars and makes the scene bigger.
-    - A retry hides the 2 still uncaught backyard Pixeleons. With the same collection, a level gives the same layout.
-    - A timeout gives 0 stars, but the best stars are kept. Easy 2 then opens.
+    - The hint starts charging and Compare shows its luck price. A pinch zooms in and out (1–4x) and isn't a shot, the mouse wheel zooms, and full screen hides the bars and makes the scene bigger.
+    - Finding isn't catching: the catch spin shows the 4 found, luck 0.875 (Easy, 3 stars), and a tap catches exactly one of them. `spinOdds` checks Common > Rare > Epic, more luck = more Epics and Mechas, Mecha ≈ 4%.
+    - After that, Beach 1 is open, the house map is locked, and the daily button shows. The replay hides "4 new" and not the caught one.
+    - With the same collection, a level gives the same layout. Compare hides the critters for up to 3 s (3 uses on Easy) and the hint recharges after 20 s.
+    - A timeout gives 0 stars and no spin, but the best stars are kept. Beach 1 stays open.
     - The Easy critters' hiddenness is ≥ 0.6.
-    - The 4 finds are caught, all from the backyard roster, with no repeats. The collection row and tab show 3 of 18 for a saved `caught`.
-  - **Hazards:** the beach gets darker, the house lights go out just before 5 s and come back, and a backyard gust starts after 3 s.
+    - The 4 finds are all from the backyard roster, with no repeats; rarities are 3/2/1 per map. The collection row and tab show 3 of 18 for a saved `caught`.
+  - **Hazards:** the beach gets darker, the house lights go out just before 5 s (the test skips to 4.7 s measured from `timeLeft`) and come back, and a backyard gust starts after 3 s.
   - **Always:** no page errors and no external requests.
 - `tests/bench_find.js`: the Find hiding benchmark. It loads all 15 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
 - `tests/screenshots.js`: writes `tests/shots/`.
@@ -38,10 +40,12 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
   - Find critters: The bot paints them with `paint: 'scene'` (`scenePaint`): colours from the spot under each pixel, styled by the tone map (outline pulled toward the darkest local colour). `ink` = how much of that styling shows, `flat` = flat fill vs the spot's texture. `hidOf` counts a critter as √(px/100) × s / k in size (~1 for M in a room, ~0.7 in Find).
   - Tray, team row and unlocks only use `PLAY_SPECIES`.
 - **Pixeleons (the collection):** players call the critters Pixeleons in all UI text (code names keep "critter").
-  - `DEX` = 18 entries `{no, scene, name, sp}`: 6 per Find map (backyard #1–6, beach #7–12, house #13–18). `rosterOf(scene)` is the bot's pool in `startFind` (`cfg.pool`), with no repeats until the roster runs out.
-  - Finding one in Find catches it for good: `progress.caught` (names). `seekTap` floats "Caught! X is yours", `findEnd` shows the new catches and the count.
-  - `dexSprite(d, caught)` draws the tone map in `DEX_PAL[scene]`, or a dark silhouette. Shown in the home row (`#dexBtn` → the Pixeleons tab) and in the levels screen's 'dex' tab (`.dexcard`, `???` for uncaught).
-  - Uncaught first: `startFind` passes `prefer` (the roster's uncaught species) and `botHide` picks from those before the rest. The intro's `#passRole` adds "· N new". Easy alone can catch the backyard's and house's 6 and 4 of the beach's (its 2 others come in Medium 1).
+  - `DEX` = 18 entries `{no, scene, name, rar, sp}`: 6 per Find map (backyard #1–6, beach #7–12, house #13–18), `rar` 0 Common ×3, 1 Rare ×2, 2 Epic ×1 per map (`RARITY`, `rarTag`). `rosterOf(scene)` is the bot's pool in `startFind` (`cfg.pool`), with no repeats until the roster runs out.
+  - Finding is not catching. `seekTap` floats "X!" (or "X · new!"). A passed level (stars > 0) runs the **catch spin** in `#leSpin` (`startSpin` / `stopSpin` / `spinFrame` / `spinReveal`, real time via `performance.now`): a reel of the found species, tap `#reel` to stop (auto-stop after 6 s). `spinPick` chooses at the tap: weight `RARITY[rar].w` (60/28/12) × luck for Rare and Epic; Mecha with chance `min(0.3, MECHA_P 0.04 × luck)`. The chosen card is put 9 cards ahead and the reel eases onto it. `#leBtns` stay hidden until the reveal.
+  - Luck (`findLuck`, `LUCK`): set 0.7/1/1.5 × stars 0.8/1/1.25 × 0.75^hints × 0.85^compares × 1.5 on the daily.
+  - `progress.caught` (names), `progress.mecha` (names), `progress.count` ({name: n}), `progress.daily` (the date key last claimed). `loadProgress` fills `count` for old saves.
+  - `dexSprite(d, caught, mecha)` draws the tone map in `DEX_PAL[scene]` (or `MECHA_PAL`), or a dark silhouette. Shown in the home row (`#dexBtn` → the Pixeleons tab) and in the levels screen's 'dex' tab (`.dexcard` with ×count and rarity tag, `???` for uncaught).
+  - Uncaught first: `startFind` passes `prefer` (the roster's uncaught species) and `botHide` picks from those before the rest. The intro's `#passRole` adds "· N new".
   - They start as `WHITE[tone]` (shaded white porcelain, 4 greys) and are static; the eraser restores that. `NEUTRAL[tone]` colours the stickers (tray, team, rewards).
   - Each is `{sp, owner, x, y, s, rot 0-3, flip, paint[rgb per sprite pixel]}`. Sizes S/M/L = k × 0.5/1/1.5.
 - **Unlocks (the team):** `START_CRITTERS` = blob, bug, fish. `LEVELS[i].reward` is unlocked the first time level i is won (stars > 0). `unlockedCritters()` gives the tray in both modes. Locked slots show `LOCK_SVG` and can't be dragged. The bot may use any species.
@@ -54,11 +58,13 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
   - The seeker picks from `partyRooms()`: `PARTY_ROOMS` (living, kitchen, garden, by day) plus the room and tint of every open level.
   - Hide rules (`hideRules`): 1 hider → 3 critters / 145 s; 2 → 2 / 110 s; 3 → 1 / 75 s.
 - **Find mode:**
-  - `FIND` = 15 entries `{set, scene, tint, n, sec, extra, seed}`. `FIND_SETS` are Easy/Medium/Hard, and `FIND_AI[set]` is the hiding config.
+  - `FIND` = 15 entries `{set, scene, tint, n, sec, extra, seed}`, 5 per scene. `FIND_SETS` are Easy/Medium/Hard, and `FIND_AI[set]` is the hiding config.
+  - Maps: `MAPS` (backyard, beach, house), `mapLevels(sc)`, `mapOpen(sc)` (first map, or any level of the previous map cleared), `nextFind(i)`. `findCode(i)` = "Backyard 2 · Easy". The levels screen's Find tab (`.maps`) is `#dailyBtn` plus a `.mapcard` per map (thumbnail, hazard, roster sprites, 5 `.lv.node[data-find]`, `.mlock` when locked).
+  - Daily: `startFind(-1)` plays `dailyDef()` (an open map picked by a hash of `todayKey()`, Medium, n 5, 60 s). `game.F` is the level def everywhere (`game.fi` is -1 for the daily); its spin is claimed once a day.
   - `startFind(i)` pixelates the scene with `SCENE_DETAIL` (1024×384, k 3, 64 colours, F 1, so the pixel art stays crisp; the detail key is 'scene'), then `botHide(-1, n, FIND_AI, seeded(seed))`. It's deterministic: the same level gives the same layout.
-  - `findOpen(i)` = i is 0 or the previous level has stars. `progress.find[15]`.
-  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses.
-  - No hints and no compare (removed on purpose: they read as cheats). The seeker's tools are zoom and full screen.
+  - `findOpen(i)` = the map is open and i is its first level or the previous level of the map has stars. `progress.find[15]`.
+  - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses, no hints and no compares.
+  - Hint and Compare cost luck (labels say "−25% luck" / "−15% luck"). Compare: `COMPARE_USES` [3, 2, 1] per set, `COMPARE_MS` 3 s per hold; while `comparing()`, `render` skips the critters (`#cmpBadge`). Hint: `HINT_MS` 20 s; a `fx` 'hint' ring sits around (not on) one unfound critter and the view pans there. Hooks: `comparing()`, `compareLeft`, `frameSum()`, `spin`, `spinOdds(names, luck)`, `daily()`.
   - Hazards (`HAZARDS`, `hazardState(now)`, `drawHazard(now)`), only while seeking, keyed by `F.scene`, strength `HAZARD_POWER[set]` (0.6/0.8/1). They're drawn over the frame, below the found outlines, and never block taps:
     - beach: a navy overlay that grows with elapsed time (up to 0.85 × power).
     - house: a near-black overlay every `HOUSE_CYCLE` 5 s, lasting (600 + 700 × power) ms × (1 + elapsed share), with a short flicker.
@@ -72,7 +78,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
   - Home (`#setup`) is a menu of 4 mode cards (`.mode`: `#findBtn`, `#dexBtn`, `#levelsBtn`, `#partyBtn`), the total stars and the picture-detail option. Party setup (players, names, laps, team row `#collLabel`/`#meet`) has its own screen `#party` (mode 'partySetup').
   - Party: `setup → party → passPhoto → photo (room picker) → (passHide → hide)×hiders → passSeek → seek|botSeek → reveal → result → … → final`.
   - Levels: `setup → levels → (round ×2) → levelEnd`.
-  - Find: `setup → levels (Find tab) → passSeek (intro) → seek → result → levelEnd`.
+  - Find: `setup → levels (Find tab: daily + map cards) → passSeek (intro) → seek → result → levelEnd (catch spin when passed)`.
   - `game.kind` is 'party', 'level' or 'find'. `game.results` collects each round's `res`.
 - **Rooms:** `roomImage(id)` decodes the embedded JPEG once (cached promise). `thumb()` draws tinted previews. `loadRoom(room, tint)` pixelates and goes on to the hiders.
 - **Geometry:** `orient` / `unorient` / `dims` / `eachPixel` / `idxAt`.
