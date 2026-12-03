@@ -375,6 +375,30 @@
   #play .roomgrid { grid-template-columns:repeat(auto-fill, minmax(min(30%, 170px), 1fr)); gap:18px 14px; margin:16px var(--px) 12px; }
   #play .roomcard { background:var(--card); padding:6px 6px 8px; font-size:20px; font-weight:400; box-shadow:0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 0 12px 0 var(--ink); cursor:pointer; }
   #play .roomcard:active { transform:translateY(6px); }
+  /* motion: caught Pixeleons bob in two pixel steps; a find pops its card; the catch hops */
+  @keyframes bob { 0% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
+  @keyframes tgpop { 0% { transform:scale(1); } 30% { transform:scale(1.14); } 60% { transform:scale(.96); } 100% { transform:scale(1); } }
+  @keyframes hop { 0%, 100% { transform:translateY(0); } 25% { transform:translateY(-14px); } 50% { transform:translateY(0); } 70% { transform:translateY(-6px); } }
+  canvas.live { animation:bob 1.2s steps(1, end) infinite; }
+  .reel canvas.live, .tg.got canvas { animation:none; }
+  .tg.got { animation:tgpop .4s steps(4, end); }
+  #spinCv.hop { animation:hop .7s steps(6, end); }
+  @media (prefers-reduced-motion: reduce) { canvas.live, .tg.got, #spinCv.hop, .coach .hand, .tapme { animation:none !important; } }
+  /* first-level coach: a bubble with a pixel hand; it never takes taps */
+  .coach { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); z-index:5; width:max-content; max-width:min(92%, 520px); display:flex; align-items:center; gap:12px; padding:8px 14px 9px 10px; background:var(--card); color:var(--ink); font-size:21px; line-height:1.1; pointer-events:none; box-shadow:0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 0 10px 0 rgba(0,0,0,.45); }
+  .coach:not(.top) { left:12px; transform:none; max-width:min(calc(100% - 80px), 520px); }
+  .coach.top { top:14px; bottom:auto; }
+  .coach.nice { background:var(--accent); color:#fff; }
+  .coach .hand, .tapme { flex:none; display:inline-flex; color:var(--ink); }
+  .coach.nice .hand { color:#fff; }
+  .coach .hand svg { width:30px; height:30px; } .tapme svg { width:22px; height:22px; }
+  @keyframes swipe { 0%, 100% { transform:translateX(-8px); } 50% { transform:translateX(8px); } }
+  @keyframes pokeup { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+  @keyframes poke { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(4px); } }
+  .coach.drag .hand { animation:swipe 1.2s steps(4, end) infinite; }
+  .coach.top .hand { animation:pokeup .9s steps(2, end) infinite; }
+  .tapme { animation:poke .8s steps(2, end) infinite; vertical-align:middle; margin-right:6px; }
+  #spinTap { display:flex; align-items:center; justify-content:center; }
   .hidden { display:none !important; }
   input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 </style>
@@ -426,7 +450,8 @@
     <div class="phead"><h2>SETTINGS</h2><button class="xbtn" id="setClose" aria-label="Close settings"></button></div>
     <div class="pbody">
       <div class="card">
-        <div class="setrow"><span><b>Sound</b><small>Taps, finds and the catch spin</small></span><div class="seg" id="sndSeg"></div></div>
+        <div class="setrow"><span><b>Sound</b><small>Everything: effects and music</small></span><div class="seg" id="sndSeg"></div></div>
+        <div class="setrow"><span><b>Music</b><small>The chiptune on menus and in play</small></span><div class="seg" id="musSeg"></div></div>
         <div class="setrow"><span><b>Vibration</b><small>A short buzz on a miss</small></span><div class="seg" id="vibSeg"></div></div>
         <div class="setrow"><span><b>Reduce flashing</b><small>House power cuts fade in instead of blinking</small></span><div class="seg" id="calmSeg"></div></div>
       </div>
@@ -501,7 +526,7 @@
     <div class="card spin hidden" id="leSpin">
       <div class="sh"><b>Catch spin</b><span id="spinLuck"></span></div>
       <div class="reel" id="reel"><div class="strip" id="reelStrip"></div></div>
-      <div id="spinTap">Tap the reel to stop it</div>
+      <div id="spinTap"><i class="tapme" id="spinHand"></i><span id="spinTapText">Tap the reel to stop it</span></div>
       <div class="spinout hidden" id="spinOut"><canvas id="spinCv" width="32" height="32"></canvas><div><span class="rar" id="spinRar"></span><b id="spinName"></b><div class="hint" id="spinText" style="margin:2px 0 0"></div></div></div>
     </div>
     <div id="leBtns">
@@ -540,6 +565,7 @@
     <button class="fsbtn hidden" id="fsBtn" aria-label="Full screen"></button>
     <canvas id="zoom" class="hidden" width="40" height="40"></canvas>
     <div class="botcursor" id="botCursor"></div>
+    <div class="coach hidden" id="coach" aria-live="polite"><span class="hand" id="coachHand"></span><span id="coachText"></span></div>
   </div>
   <div class="bottom hidden" id="roomBar">
     <div class="tray-hint" id="trayHint"></div>
@@ -638,6 +664,7 @@ const PX_ICONS = {
   album: ['###########', '#.........#', '#.##...##.#', '#.##...##.#', '#.........#', '#.........#', '#.##...##.#', '#.##...##.#', '#.........#', '###########', '...........'],
   back: ['...........', '....#......', '...##......', '..###......', '.##########', '###########', '.##########', '..###......', '...##......', '....#......', '...........'],
   close: ['##.......##', '###.....###', '.###...###.', '..###.###..', '...#####...', '....###....', '...#####...', '..###.###..', '.###...###.', '###.....###', '##.......##'],
+  hand: ['...##......', '..#..#.....', '..#..#.....', '..#..###...', '..#..#..##.', '###.....#.#', '#.#.......#', '#.........#', '.#.......#.', '..#.....#..', '...#####...'],
   gear: ['....###....', '.##.###.##.', '.#########.', '..##...##..', '###.....###', '###.....###', '###.....###', '..##...##..', '.#########.', '.##.###.##.', '....###....'],
   computer: ['###########', '#.........#', '#..#...#..#', '#..#...#..#', '#.........#', '#..#####..#', '#.........#', '###########', '....###....', '..#######..', '...........'],
   party: ['.###...###.', '.###...###.', '.###...###.', '...........', '.###...###.', '#####.#####', '#####.#####', '#####.#####', '#####.#####', '...........', '...........'],
@@ -843,6 +870,7 @@ function dexSprite(d, caught, mecha) { // caught: the sprite in its map's colour
   const S = SPECIES[d.sp], c = document.createElement('canvas'); c.width = S.w; c.height = S.h;
   const g = c.getContext('2d'), pal = mecha ? MECHA_PAL : DEX_PAL[d.scene];
   S.px.forEach(p => { g.fillStyle = caught ? pal[p.tone] : 'rgba(36,33,29,.85)'; g.fillRect(p.x, p.y, 1, 1); });
+  if (caught) { c.classList.add('live'); c.style.animationDelay = -((d.no * 0.37) % 1.2).toFixed(2) + 's'; }
   return c;
 }
 const isCaught = d => progress.caught.includes(d.name), hasMecha = d => progress.mecha.includes(d.name);
@@ -859,12 +887,14 @@ function neutralSprite(sp) {
 
 // ---------- settings ----------
 function loadSettings() {
-  const d = { muted: false, vibrate: true, calm: false, names: ['', '', '', ''], count: 3, detail: 'normal', laps: 1 };
+  const d = { muted: false, music: true, tutDone: false, vibrate: true, calm: false, names: ['', '', '', ''], count: 3, detail: 'normal', laps: 1 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
     if (typeof s.muted === 'boolean') d.muted = s.muted;
     if (typeof s.vibrate === 'boolean') d.vibrate = s.vibrate;
     if (typeof s.calm === 'boolean') d.calm = s.calm;
+    if (typeof s.music === 'boolean') d.music = s.music;
+    if (s.tutDone === true) d.tutDone = true;
     if (Array.isArray(s.names)) for (let i = 0; i < 4; i++) if (typeof s.names[i] === 'string') d.names[i] = s.names[i].slice(0, 10);
     if ([2, 3, 4].includes(s.count)) d.count = s.count;
     if (DETAIL[s.detail]) d.detail = s.detail;
@@ -881,6 +911,7 @@ let ac = null;
 function audio() {
   if (!ac) { try { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); } catch (e) { ac = null; } }
   if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+  if (ac && typeof musicSync === 'function') musicSync();
   return ac;
 }
 function tone(freq, dur, type, vol, slide, delay) {
@@ -912,7 +943,67 @@ function drawMute() {
   muteBtn.innerHTML = icon(settings.muted ? 'mute' : 'sound');
   muteBtn.setAttribute('aria-label', settings.muted ? 'Unmute' : 'Mute');
 }
-muteBtn.addEventListener('click', () => { settings.muted = !settings.muted; saveSettings(); drawMute(); if (!settings.muted) sfx.place(); });
+muteBtn.addEventListener('click', () => { settings.muted = !settings.muted; saveSettings(); drawMute(); musicSync(); if (!settings.muted) sfx.place(); });
+// ---------- music: two little chiptune loops written as notes, played with oscillators (no files) ----------
+// tokens are eighth notes: a note (C4, F#5…), '-' holds the one before, '.' is a rest. Bass: one root per bar.
+const MUSIC = {
+  menu: { bpm: 96, bassStyle: 'walk',
+    lead: 'E4 G4 A4 G4 E4 D4 C4 D4 | E4 - G4 - A4 - - - | F4 A4 C5 A4 F4 E4 D4 E4 | D4 - G4 - B4 - - - | A4 C5 F5 C5 A4 G4 F4 A4 | G4 - B4 - D5 - - - | C5 B4 A4 G4 E4 G4 A4 B4 | C5 - - - . . . .',
+    bass: 'C3 A2 F2 G2 F2 G2 A2 C3' },
+  game: { bpm: 132, bassStyle: 'pump', hat: true,
+    lead: 'A4 . C5 . E5 . C5 . | F4 . A4 . C5 . A4 . | G4 . C5 . E5 . G5 - | D5 - B4 - G4 - . . | A4 C5 E5 A5 G5 E5 C5 E5 | F5 - E5 - C5 - A4 - | G4 C5 E5 G5 E5 C5 G4 C5 | B4 - D5 - G5 - . .',
+    bass: 'A2 F2 C3 G2 A2 F2 C3 G2' },
+};
+const midiOf = t => { const m = /^([A-G])(#?)(\d)$/.exec(t); return m ? 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) : null; };
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function songOf(name) {
+  const T = MUSIC[name], toks = T.lead.replace(/\|/g, ' ').trim().split(/\s+/), notes = [];
+  toks.forEach((t, i) => { if (t === '-') { if (notes.length && notes[notes.length - 1].end === i) notes[notes.length - 1].end = i + 1; } else if (t !== '.') notes.push({ at: i, end: i + 1, m: midiOf(t) }); });
+  return { bpm: T.bpm, steps: toks.length, notes, bass: T.bass.split(/\s+/).map(midiOf), style: T.bassStyle, hat: T.hat };
+}
+const mus = { want: 'menu', on: '', song: null, step: 0, next: 0, timer: 0, out: null, noise: null };
+function musicPlaying() { return !!mus.on; }
+function musicSync() { // start, switch or stop the loop to match the screen and the settings
+  const a = ac, want = settings.muted || !settings.music || document.hidden ? '' : mus.want;
+  if (!a || want === mus.on) return;
+  if (mus.out) { const o = mus.out; try { o.gain.setTargetAtTime(0, a.currentTime, 0.12); } catch (e) {} setTimeout(() => { try { o.disconnect(); } catch (e) {} }, 900); mus.out = null; }
+  clearInterval(mus.timer); mus.timer = 0; mus.on = want;
+  if (!want) return;
+  try {
+    mus.out = a.createGain(); mus.out.gain.setValueAtTime(0, a.currentTime); mus.out.gain.setTargetAtTime(1, a.currentTime, 0.3); mus.out.connect(a.destination);
+    mus.song = songOf(want); mus.step = 0; mus.next = a.currentTime + 0.12;
+    mus.timer = setInterval(musicPump, 60); musicPump();
+  } catch (e) { mus.on = ''; }
+}
+function musicNote(f, t, dur, type, vol) {
+  const a = ac, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.setTargetAtTime(0, t + dur * 0.75, dur * 0.2);
+  o.connect(g); g.connect(mus.out); o.start(t); o.stop(t + dur + 0.2);
+}
+function musicHat(t) {
+  const a = ac;
+  if (!mus.noise) { const b = a.createBuffer(1, a.sampleRate * 0.05, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); mus.noise = b; }
+  const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000;
+  s.buffer = mus.noise; g.gain.value = 0.05; s.connect(f); f.connect(g); g.connect(mus.out); s.start(t);
+}
+function musicPump() {
+  const a = ac, S = mus.song; if (!a || !S || !mus.out) return;
+  const e8 = 30 / S.bpm;
+  try {
+    while (mus.next < a.currentTime + 0.3) {
+      const st = mus.step % S.steps, t = mus.next, bar = Math.floor(st / 8), root = S.bass[bar % S.bass.length];
+      S.notes.forEach(n => { if (n.at === st) musicNote(hz(n.m), t, (n.end - n.at) * e8, 'square', 0.035); });
+      if (S.style === 'walk' && st % 2 === 0) musicNote(hz(root + [0, 7, 12, 7][(st % 8) / 2]), t, e8 * 1.8, 'triangle', 0.11);
+      if (S.style === 'pump') musicNote(hz(root + (st % 2 ? 12 : 0)), t, e8 * 0.9, 'triangle', 0.11);
+      if (S.hat && st % 2 === 1) musicHat(t);
+      mus.step++; mus.next += e8;
+    }
+  } catch (e) {}
+}
+function musicFor(name) { mus.want = name; musicSync(); }
+document.addEventListener('visibilitychange', musicSync);
+document.addEventListener('pointerdown', () => { audio(); }, true);
 document.querySelectorAll("[data-ico]").forEach(el => { el.innerHTML = icon(el.dataset.ico); });
 drawMute();
 
@@ -1170,6 +1261,7 @@ function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id || (id === 'settings' && s.id === 'setup')));
   $('menuBtn').classList.toggle('hidden', id === 'setup' || id === 'settings'); $('setBtn').classList.toggle('hidden', id !== 'setup');
   document.body.classList.toggle('menu', id !== 'play' || mode === 'photo'); setBg(id); if (id === 'play') setStageBg();
+  musicFor(id === 'play' && mode !== 'photo' ? 'game' : 'menu');
   if (id !== 'settings') window.scrollTo(0, 0);
   resetMenuBtn(); if (id === 'play') fit();
 }
@@ -1292,6 +1384,7 @@ function toPass(kind) {
 
 // ---------- views inside #play ----------
 function setView(v) {
+  if (v !== 'seek') $('coach').classList.add('hidden');
   if (v !== 'photo') document.body.classList.remove('menu');
   // v: photo | room | paint | seek
   $('photoBox').classList.toggle('hidden', v !== 'photo');
@@ -1388,6 +1481,7 @@ function buildTray() {
   PLAY_SPECIES.forEach(sp => {
     const S = SPECIES[sp], slot = document.createElement('div'); slot.className = 'slot'; slot.dataset.sp = sp;
     const sc = neutralSprite(sp); sc.style.width = Math.round(S.w * 1.3) + 'px'; slot.appendChild(sc);
+    if (owned.has(sp)) { sc.classList.add('live'); sc.style.animationDelay = -(sp * 0.29 % 1.2).toFixed(2) + 's'; }
     if (!owned.has(sp)) { slot.classList.add('locked'); slot.insertAdjacentHTML('beforeend', LOCK_SVG); slot.title = 'Win it in Vs Computer'; }
     tray.appendChild(slot);
     slot.addEventListener('pointerdown', e => {
@@ -1649,12 +1743,31 @@ function buildTargets() {
   const el = $('targets'); el.innerHTML = '';
   round.critters.forEach(c => {
     const d = document.createElement('div'); d.className = 'tg';
-    const s = neutralSprite(c.sp); s.style.width = Math.min(30, SPECIES[c.sp].w * 2) + 'px'; d.appendChild(s);
+    const s = neutralSprite(c.sp); s.style.width = Math.min(30, SPECIES[c.sp].w * 2) + 'px'; s.classList.add('live'); s.style.animationDelay = -(el.children.length * 0.3 % 1.2).toFixed(2) + 's'; d.appendChild(s);
     if (game.kind === 'party') { const n = document.createElement('span'); n.textContent = pname(c.owner); d.appendChild(n); }
     el.appendChild(d);
   });
 }
 function updateTargets() { document.querySelectorAll('#targets .tg').forEach((d, i) => d.classList.toggle('got', !!(round.critters[i] && round.critters[i].found))); }
+let tut = null; // the first Find level's coach: look → tap → nice → done
+const COACH = {
+  look: ['drag', 'Drag to look around. The yard is wider than your screen.'],
+  tap: ['top', 'The Pixeleons in the bar up top are hiding here, painted to match. Spot one? Tap it!'],
+  nice: ['nice', 'Got one! Now find the rest. A miss costs a shot.'],
+};
+function tutGo(step) {
+  if (!tut) return; tut.step = step; tut.t = clock; tut.zx = round.zx || 0;
+  const c = $('coach'), T = COACH[step];
+  if (!T) { c.classList.add('hidden'); tut = null; return; }
+  c.className = 'coach ' + T[0]; $('coachHand').innerHTML = icon('hand'); $('coachText').textContent = T[1];
+}
+function tutTick() {
+  if (!tut) return;
+  if (mode !== 'seek') { $('coach').classList.add('hidden'); tut = null; return; }
+  if (tut.step === 'look' && (Math.abs((round.zx || 0) - tut.zx) > 30 || clock - tut.t > 9000)) tutGo('tap');
+  else if (tut.step === 'nice' && clock - tut.t > 3500) tutGo('done');
+}
+const tutorial = () => !settings.tutDone && game && game.kind === 'find' && game.fi === 0;
 function startSeek(botSeeks) {
   mode = botSeeks ? 'botSeek' : 'seek'; audio();
   round.z = 1; round.zx = 0; round.zy = 0; round.misses = 0;
@@ -1670,6 +1783,8 @@ function startSeek(botSeeks) {
   buildTargets(); updateTargets(); setView('seek');
   if (botSeeks) planBotSeek();
   show('play'); updateSeekUI(); sfx.start();
+  $('coach').classList.add('hidden'); tut = null;
+  if (!botSeeks && tutorial()) { tut = {}; tutGo(pannable() ? 'look' : 'tap'); }
 }
 function planBotSeek() {
   const B = BOT[game.level], hid = hiddenness(), ev = [];
@@ -1742,7 +1857,7 @@ function seekTap(ix, iy, cx, cy) {
   const k = round.img.k, i = critterAt(ix, iy, HIT_PAD * k, c => !c.found);
   if (i >= 0) {
     const c = round.critters[i], { w, h } = dims(c);
-    c.found = true; sfx.pop(foundCount()); vibrate(40);
+    c.found = true; sfx.pop(foundCount()); vibrate(40); if (tut && tut.step !== 'nice') tutGo('nice');
     burst(c.x + w / 2, c.y + h / 2, 16, k);
     const d = game.kind === 'find' && dexOf(c.sp);
     floatText(d ? cap(d.name) + (isCaught(d) ? '!' : ' · new!') : game.vsBot ? '+1' : pname(c.owner) + '’s ' + SPECIES[c.sp].name + '!', cx, cy);
@@ -1939,6 +2054,7 @@ function findIntro() {
   const fresh = round.critters.filter(c => !isCaught(dexOf(c.sp))).length;
   $('passRole').textContent = F.n + ' Pixeleons hidden' + (fresh ? ' · ' + fresh + ' new' : '');
   $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Pass to spin for one of the Pixeleons you found: harder levels and more stars mean more luck. Hint and Compare cost luck.' + (matchMedia('(pointer:fine)').matches ? ' Keys: arrows look around, + and − zoom, F full screen, H hint, hold C to compare.' : '');
+  if (tutorial()) $('passInfo').textContent = 'Pixeleons hide by painting themselves to match the yard. Find them before the time runs out, then spin to catch one!';
   $('passScores').closest('.card').classList.add('hidden');
   show('pass');
 }
@@ -1948,6 +2064,7 @@ function findEnd() {
   mode = 'levelEnd';
   const i = game.fi, F = game.F, r = game.results[0], stars = findStars(), before = i >= 0 ? progress.find[i] : 0;
   if (i >= 0) { progress.find[i] = Math.max(before, stars); saveProgress(); }
+  if (i === 0 && stars > 0 && !settings.tutDone) { settings.tutDone = true; saveSettings(); }
   $('leMeta').textContent = i < 0 ? 'Daily expedition · ' + sceneLabel(F.scene, F.tint) : findCode(i) + (TINTS[F.tint] ? ' · ' + TINTS[F.tint].label : '');
   $('leTitle').textContent = r.found === r.total ? (stars === 3 ? 'Perfect! No misses' : 'You found them all!') : stars > 0 ? 'You found ' + r.found + ' of ' + r.total : 'Not this time: ' + r.found + ' of ' + r.total;
   $('leStars').innerHTML = starsHTML(stars);
@@ -1984,7 +2101,7 @@ function startSpin(found, luck) {
   spin.items = Array.from({ length: 160 }, (_, k) => found[(k * 7 + Math.floor(k / found.length)) % found.length]);
   const strip = $('reelStrip'); strip.innerHTML = ''; spin.items.forEach(d => strip.appendChild(reelCard(d, false)));
   $('spinLuck').textContent = 'Luck ' + Math.round(luck * 100) + '%' + (game.hints || game.compares ? ' (help used)' : '');
-  $('spinTap').classList.remove('hidden'); $('spinOut').classList.add('hidden');
+  $('spinTap').classList.remove('hidden'); $('spinOut').classList.add('hidden'); $('spinHand').innerHTML = icon('hand');
   $('leSpin').classList.remove('hidden'); $('leBtns').classList.add('hidden');
   requestAnimationFrame(spinFrame);
 }
@@ -1994,7 +2111,7 @@ function stopSpin() {
   let k = Math.ceil((spin.x + mid) / RC_W) + 9; // land a little way ahead, so the reel slows down
   const strip = $('reelStrip'); strip.children[k].replaceWith(reelCard(pick.d, pick.mecha)); spin.items[k] = pick.d;
   Object.assign(spin, { state: 'stop', out: pick.d, mecha: pick.mecha, from: spin.x, to: k * RC_W - mid, t0: performance.now() });
-  sfx.pick(); $('spinTap').textContent = 'Stopping…';
+  sfx.pick(); $('spinTapText').textContent = 'Stopping…';
 }
 function spinFrame(now) {
   if (spin.state === 'spin') {
@@ -2017,11 +2134,12 @@ function spinReveal() {
   if (game.F.daily) progress.daily = game.F.daily;
   saveProgress();
   const c = $('spinCv'), S = SPECIES[d.sp]; c.width = S.w; c.height = S.h; c.getContext('2d').drawImage(dexSprite(d, true, spin.mecha), 0, 0);
+  c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop');
   $('spinRar').outerHTML = rarTag(d.rar, spin.mecha).replace('<span ', '<span id="spinRar" ');
   $('spinName').textContent = '#' + String(d.no).padStart(2, '0') + ' ' + cap(d.name);
   const n = progress.count[d.name], line = isNew ? 'New Pixeleon! Collection: ' + progress.caught.length + ' of ' + DEX.length + '.' : 'You have ' + n + ' now.';
   $('spinText').textContent = (newMecha ? 'A Mecha! ' : spin.mecha ? 'Another Mecha. ' : '') + line;
-  $('spinTap').classList.add('hidden'); $('spinTap').textContent = 'Tap the reel to stop it'; $('spinOut').classList.remove('hidden'); $('leBtns').classList.remove('hidden');
+  $('spinTap').classList.add('hidden'); $('spinTapText').textContent = 'Tap the reel to stop it'; $('spinOut').classList.remove('hidden'); $('leBtns').classList.remove('hidden');
   vibrate(spin.mecha || d.rar === 2 ? [30, 40, 30] : 25); sfx.win();
   const r = $('reel'); burstDom(r);
 }
@@ -2095,7 +2213,7 @@ function loop(real) {
     if (mode === 'seek' || mode === 'botSeek') {
       const left = timeLeft(), sec = Math.ceil(left / 1000);
       if (left <= 5000 && sec < round.lastTickSec && sec > 0) { round.lastTickSec = sec; sfx.tick(); }
-      updateSeekUI();
+      updateSeekUI(); tutTick();
       if (left <= 0) endSeek(false);
     }
   } else if (mode === 'reveal' && clock >= round.revealUntil) showResult();
@@ -2152,9 +2270,10 @@ let resetTimer = 0;
 function disarmReset() { clearTimeout(resetTimer); resetTimer = 0; $('resetBtn').classList.remove('armed'); $('resetBtn').textContent = 'Reset progress'; }
 function buildSettings() {
   const onOff = (el, val, set) => seg(el, [[true, 'On'], [false, 'Off']], val, v => { set(v); saveSettings(); buildSettings(); });
-  onOff($('sndSeg'), !settings.muted, v => { settings.muted = !v; drawMute(); if (v) sfx.place(); });
+  onOff($('sndSeg'), !settings.muted, v => { settings.muted = !v; drawMute(); musicSync(); if (v) sfx.place(); });
   onOff($('vibSeg'), settings.vibrate, v => { settings.vibrate = v; if (v) vibrate(30); });
   onOff($('calmSeg'), settings.calm, v => { settings.calm = v; });
+  onOff($('musSeg'), settings.music, v => { settings.music = v; musicSync(); });
   const stars = progress.stars.reduce((a, b) => a + b, 0) + progress.find.reduce((a, b) => a + b, 0);
   $('progHint').textContent = stars + ' stars · ' + progress.caught.length + ' of ' + DEX.length + ' Pixeleons caught · ' + progress.mecha.length + ' Mecha. Saved on this device only.';
   $('aboutVer').textContent = 'Pixeleon ' + APP_VERSION;
@@ -2257,6 +2376,8 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.
 
 // ---------- test hooks ----------
 window.__blend = {
+  coach: () => ($('coach').classList.contains('hidden') ? '' : (tut && tut.step) || ''),
+  music: () => mus.on,
   syncCode: () => syncCode(),
   loadCode: c => loadCode(c),
   get mode() { return mode; },

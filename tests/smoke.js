@@ -278,6 +278,10 @@ const FREE_SPOT = () => {
     const fh = await page.evaluate(() => __blend.hiddenness());
     assert.ok(fh.every(h => h >= 0.6), 'Easy critters are not obvious: ' + fh.map(h => h.toFixed(2)));
     assert.match(await page.textContent('#seekHint'), /^Windy:/, 'Easy 1 is the backyard: wind hazard');
+    assert.strictEqual(await page.evaluate(() => __blend.coach()), 'look', 'first level: the coach says drag to look around');
+    assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById('coach')).pointerEvents === 'none'), 'the coach never takes taps');
+    assert.strictEqual(await page.evaluate(() => __blend.music()), 'game', 'the play track is on');
+    assert.ok(await page.evaluate(() => document.querySelectorAll('#targets canvas.live').length === 4), 'targets bob');
     assert.strictEqual((await page.evaluate(() => __blend.hazard())).kind, 'backyard');
     assert.ok(await page.isVisible('#minimap'), 'map strip shown for wide scenes');
     let fbox = await page.locator('#cv').boundingBox(); const stg = await page.locator('#stage').boundingBox();
@@ -341,6 +345,8 @@ const FREE_SPOT = () => {
     assert.deepStrictEqual(pg.caught, [sp0.out], 'one catch per spin'); assert.strictEqual(pg.count[sp0.out], 1);
     assert.ok(await page.isVisible('#spinOut') && await page.isVisible('#leNext'));
     assert.match(await page.textContent('#spinText'), /New Pixeleon/);
+    assert.ok(await page.evaluate(() => __blend.settings.tutDone), 'passing the first level ends the lessons');
+    assert.strictEqual(await page.evaluate(() => __blend.music()), 'menu', 'menu track after the level');
     const odds = await page.evaluate(() => [__blend.spinOdds(['frog', 'bird', 'bug', 'owl'], 1), __blend.spinOdds(['frog', 'bird', 'bug', 'owl'], 2)]);
     assert.ok(odds[0].frog > odds[0].bug && odds[0].bug > odds[0].owl, 'Commons are likelier than Rares, Rares than Epics: ' + JSON.stringify(odds[0]));
     assert.ok(odds[1].owl > odds[0].owl * 1.5 && odds[1].mecha > odds[0].mecha * 1.5, 'more luck, more Epics and Mechas');
@@ -353,6 +359,7 @@ const FREE_SPOT = () => {
     // the map's uncaught Pixeleons are hidden first
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible');
     assert.match(await page.textContent('#passRole'), /· 4 new/);
+    assert.doesNotMatch(await page.textContent('#passInfo'), /painting themselves/, 'no lesson on a replay');
     const again = (await page.evaluate(() => __blend.critters())).map(c => c.sp);
     assert.ok(!again.includes(dex.find(d => d.name === sp0.out).sp), 'the caught one makes room for uncaught ones');
     // with the same collection, a level always hides the same critters in the same spots
@@ -439,6 +446,9 @@ const FREE_SPOT = () => {
     assert.ok(await page.isVisible('#setBtn') && !(await page.isVisible('#menuBtn')), 'home: settings gear, no menu button');
     await page.click('#setBtn'); await page.waitForSelector('#settings.on');
     assert.ok(!(await page.isVisible('#setBtn')) && !(await page.isVisible('#menuBtn')), 'settings: no gear or menu');
+    assert.ok(await page.evaluate(() => __blend.music() === 'menu'), 'menu music plays');
+    await page.click('#musSeg button[data-v=false]'); assert.strictEqual(await page.evaluate(() => __blend.music()), '', 'Music off stops it');
+    await page.click('#musSeg button[data-v=true]');
     await page.click('#vibSeg button[data-v=false]'); await page.click('#calmSeg button[data-v=true]'); await page.click('#sndSeg button[data-v=false]');
     assert.deepStrictEqual(await page.evaluate(() => { const s = __blend.settings; return [s.vibrate, s.calm, s.muted]; }), [false, true, true], 'toggles change the settings');
     assert.match(await page.getAttribute('#settings a[href="privacy.html"]', 'href'), /privacy/);
@@ -521,10 +531,10 @@ const FREE_SPOT = () => {
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
-    console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
+    console.log('      find: first-level coach, music, wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
     console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 4 maps (beach opens, house and forest locked), daily, collection row + tab 3 of 24');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts, forest fog waves');
-    console.log('      app: settings (sound, vibration, reduce flashing, reset), back button (settings, full screen, leave game, exit), manifest + icons + offline worker + privacy page');
+    console.log('      app: settings (sound, music, vibration, reduce flashing, reset), back button (settings, full screen, leave game, exit), manifest + icons + offline worker + privacy page');
     console.log('      desktop: scene fills the stage, 4 maps in a row, keys pan, zoom and compare');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {
