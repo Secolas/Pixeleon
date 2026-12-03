@@ -267,7 +267,7 @@ const FREE_SPOT = () => {
 
     // ---------- Part 3: Find mode (critters already hidden in wide scenes you scroll) ----------
     await page.click('#findBtn'); await page.waitForSelector('#levels.on');
-    assert.strictEqual(await page.locator('.lv[data-find]').count(), 15, '3 sets x 5 Find levels');
+    assert.strictEqual(await page.locator('.lv[data-find]').count(), 20, '4 maps x 5 Find levels');
     assert.ok(await page.isDisabled('.lv[data-find="1"]'), 'Beach 1 locked at first');
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible', { timeout: 20000 });
     assert.match(await page.textContent('#passRole'), /4 Pixeleons hidden/);
@@ -326,8 +326,8 @@ const FREE_SPOT = () => {
     assert.strictEqual((await page.evaluate(() => __blend.progress)).find[0], 3);
     // the catch spin: a reel of the 4 found; tap stops it and catches exactly one of them
     const dex = await page.evaluate(() => __blend.dex), names = fcs.map(c => dex.find(d => d.sp === c.sp).name);
-    assert.strictEqual(dex.length, 18, '18 Pixeleons to collect');
-    assert.deepStrictEqual(dex.map(d => d.rar).join(''), '000112000112000112', '3 Common, 2 Rare, 1 Epic per map');
+    assert.strictEqual(dex.length, 24, '24 Pixeleons to collect');
+    assert.deepStrictEqual(dex.map(d => d.rar).join(''), '000112'.repeat(4), '3 Common, 2 Rare, 1 Epic per map');
     assert.ok(fcs.every(c => dex.find(d => d.sp === c.sp).scene === 'backyard'), 'Easy 1 only hides backyard Pixeleons');
     assert.strictEqual(new Set(fcs.map(c => c.sp)).size, 4, 'no repeats');
     assert.strictEqual((await page.evaluate(() => __blend.progress)).caught.length, 0, 'finding is not catching');
@@ -347,7 +347,7 @@ const FREE_SPOT = () => {
     assert.ok(odds[0].mecha > 0.02 && odds[0].mecha < 0.06, 'Mecha about 4% at luck 1');
     // maps: the beach opens after a backyard level, the house stays locked
     await page.click('#leMap'); await page.waitForSelector('#levels.on');
-    assert.strictEqual(await page.locator('#lvgrid .mapcard').count(), 3); assert.strictEqual(await page.locator('#lvgrid .mapcard.locked').count(), 1);
+    assert.strictEqual(await page.locator('#lvgrid .mapcard').count(), 4); assert.strictEqual(await page.locator('#lvgrid .mapcard.locked').count(), 2, 'house and forest locked');
     assert.ok(!(await page.isDisabled('.lv[data-find="1"]')) && await page.isDisabled('.lv[data-find="2"]'), 'beach 1 open, house 1 locked');
     assert.ok(await page.isVisible('#dailyBtn'), 'daily expedition');
     // the map's uncaught Pixeleons are hidden first
@@ -407,14 +407,24 @@ const FREE_SPOT = () => {
     await playFind(0);
     await page.evaluate(() => __blend.skip(4300)); await page.waitForTimeout(120);
     assert.ok((await page.evaluate(() => __blend.hazard())).gust > 0, 'backyard gust after 3 s');
+    // the forest opens once a house level is cleared; its fog rolls in waves (thickest at 3.5 s)
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(15).fill(1) })));
+    await page.reload(); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    assert.ok(!(await page.isDisabled('.lv[data-find="15"]')) && await page.isDisabled('.lv[data-find="16"]'), 'Forest 1 open, Forest 2 locked');
+    await playFind(15);
+    assert.match(await page.textContent('#seekHint'), /^Fog:/);
+    const fog0 = (await page.evaluate(() => __blend.hazard())).fog, fb0 = await brightness();
+    await page.evaluate(() => __blend.skip(3500 - (60000 - __blend.timeLeft()))); await page.waitForTimeout(150);
+    const fog1 = (await page.evaluate(() => __blend.hazard())).fog, fb1 = await brightness();
+    assert.ok(fog0 > 0 && fog1 > fog0 * 1.8 && fb1 > fb0, 'forest fog thickens in a wave and brightens the scene: ' + fog0 + ' -> ' + fog1 + ', ' + Math.round(fb0) + ' -> ' + Math.round(fb1));
 
     // the collection: home row and the Pixeleons tab (caught = coloured, the rest are ??? silhouettes)
-    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(15).fill(0), caught: ['frog', 'crab', 'cat'] })));
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(20).fill(0), caught: ['frog', 'crab', 'cat'] })));
     await page.reload();
-    assert.match(await page.textContent('#dexLabel'), /3 of 18/);
+    assert.match(await page.textContent('#dexLabel'), /3 of 24/);
     await page.click('#dexBtn'); await page.waitForSelector('#levels.on');
-    assert.strictEqual(await page.locator('.dexcard').count(), 18);
-    assert.strictEqual(await page.locator('.dexcard .nm:not(:text("???"))').count(), 3, '3 caught, 15 still ???');
+    assert.strictEqual(await page.locator('.dexcard').count(), 24);
+    assert.strictEqual(await page.locator('.dexcard .nm:not(:text("???"))').count(), 3, '3 caught, 21 still ???');
     assert.match(await page.textContent('.dexcard[data-dex="8"] .nm'), /Crab/);
 
     assert.deepStrictEqual(errors, [], 'no page errors');
@@ -422,8 +432,8 @@ const FREE_SPOT = () => {
     console.log('PASS  pixeleon smoke (v6 find + levels)');
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
     console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
-    console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 3 maps (beach opens, house locked), daily, collection row + tab 3 of 18');
-    console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts');
+    console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 4 maps (beach opens, house and forest locked), daily, collection row + tab 3 of 24');
+    console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts, forest fog waves');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {
     console.error('FAIL ', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | '));

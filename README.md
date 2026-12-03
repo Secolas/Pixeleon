@@ -2,7 +2,7 @@
 
 *(formerly "Blend In")*
 
-Chameleon hide-and-seek with Pixeleons, little pixel-art critters drawn with PixelLab. Catch all 18 hiding in the Find maps, or drop white porcelain ones into a room and **paint them by hand** until they disappear.
+Chameleon hide-and-seek with Pixeleons, little pixel-art critters drawn with PixelLab. Catch all 24 hiding in the Find maps, or drop white porcelain ones into a room and **paint them by hand** until they disappear.
 
 There are three ways to play: **Find critters** (solo hidden-object levels, a bit like Mystery Case Files: Ravenhearst, except the hidden things are painted to match the scene), **Vs Computer** (levels where you take turns hiding and seeking against the computer) and **Party** (pass the phone).
 
@@ -26,11 +26,12 @@ In Find the critters are 32 × 32 PixelLab sprites drawn one pixel per pixel, li
 
 ### Pixeleons: catch them all
 
-The hidden critters are **Pixeleons**. Each map has its own 6, so there are 18 to collect:
+The hidden critters are **Pixeleons**. Each map has its own 6, so there are 24 to collect:
 
 - **Backyard:** frog, snail, bird (Common), bug, hedgehog (Rare), owl (Epic) (#1–6)
 - **Beach:** fish, crab, starfish (Common), seagull, turtle (Rare), octopus (Epic) (#7–12)
 - **House:** mouse, blob, hamster (Common), cat, spider (Rare), lizard (Epic) (#13–18)
+- **Forest:** squirrel, toadstool, beetle (Common), fox, badger (Rare), deer (Epic) (#19–24). For now they borrow other Pixeleons' shapes; their own PixelLab sprites come later.
 
 Every Pixeleon also has a **Mecha** form (steel and gold), the rarest catch of all.
 
@@ -40,15 +41,17 @@ Scenes:
 - **House:** one open-plan home: a living room with sofa, bookshelves and posters, a dining table, then the kitchen with stove, hood and fridge.
 - **Backyard:** from the back door past the hose reel, gnome and shed, the veggie beds and wheelbarrow, to the sandbox, barbecue, patio and swing.
 - **Beach:** from the palms and striped umbrellas past the deck chairs, sandcastles and pier to the lifeguard tower and the surfboards.
+- **Forest:** a deep wood of mossy trunks with ferns, fallen logs, stumps, rocks and mushroom rings on a carpet of leaves.
 
 Each scene has its own hazard while you seek (milder on Easy, strongest on Hard):
 - **Beach, Sunset:** the sun goes down, so the beach gets darker every second.
 - **House, Power cuts:** the lights go out every 5 seconds, and the cuts get longer as time runs out.
 - **Backyard, Windy:** every 6 seconds a gust blows leaves across the yard.
+- **Forest, Fog:** banks of fog drift through the trees, thickening in waves every 7 seconds and more as time runs out.
 
-All three are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`), embedded in the page, and seen by day, at sunset or at night.
+House, Backyard and Beach are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`); the Forest is drawn in code for now (`tests/fixtures/make_forest_scene.py`). All are embedded in the page, and seen by day, at sunset or at night.
 
-- **Maps:** the Find tab shows the 3 maps as an adventure, 5 levels each from Easy to Hard: Backyard, then Beach, then House. A map opens when you clear any level of the one before it; inside a map, each level opens the next.
+- **Maps:** the Find tab shows the 4 maps as an adventure, 5 levels each from Easy to Hard: Backyard, then Beach, House and Forest. A map opens when you clear any level of the one before it; inside a map, each level opens the next.
 - **Daily expedition:** one Medium level a day on an open map, the same for everyone that day, with luck ×1.5. Its spin can be claimed once a day.
 - **Uncaught first:** a level hides the map's Pixeleons you haven't caught yet before any you have (the intro says how many are new).
 - **Every level is fixed:** with the same collection, the same critters always sit in the same spots.

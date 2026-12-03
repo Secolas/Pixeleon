@@ -3,7 +3,7 @@
 Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the test hook `window.__blend` keep the old name on purpose, so saved progress isn't lost.
 
 ## Files
-- `index.html`: the whole game. The first `<script>` holds `window.BLEND_ROOMS = [{id, name, src}]`: the 6 built-in rooms as base64 PNGs, plus 3 wide Find scenes (`scene_house`, `scene_backyard`, `scene_beach`) as base64 PNGs (one very long line, so don't edit it by hand; regenerate it instead). The second `<script>` is the game. There are no frameworks and no external requests.
+- `index.html`: the whole game. The first `<script>` holds `window.BLEND_ROOMS = [{id, name, src}]`: the 6 built-in rooms as base64 PNGs, plus 4 wide Find scenes (`scene_house`, `scene_backyard`, `scene_beach`, `scene_forest`) as base64 PNGs (one very long line, so don't edit it by hand; regenerate it instead). The second `<script>` is the game. There are no frameworks and no external requests.
 - `tests/smoke.js`: Playwright smoke test at 390x844. It uses `__blend.skip(ms)` to fast-forward timers. It covers:
   - **Removed features stay gone:** no file inputs, camera or selfie UI.
   - **Party (3 players):** room picker. Locked critters can't be dragged. BEN uses every paint tool and pose, and each result is asserted, including the mixed eyedropper. Every critter pixel is checked against paint × shading. CY can't see BEN's critters and times out.
@@ -15,32 +15,32 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - L2 is lost: no unlock, and L3 stays locked.
     - Progress survives a reload.
   - **Find:**
-    - There are 15 levels on 3 map cards, and Beach 1 starts locked.
+    - There are 20 levels on 4 map cards, and Beach 1 starts locked.
     - The scene is wider than the screen. A drag scrolls it and doesn't cost a shot.
     - The map strip brings each critter on screen. Finding all 4 gives 3 stars.
     - The hint starts charging and Compare shows its luck price. A pinch zooms in and out (1–4x) and isn't a shot, the mouse wheel zooms, and full screen hides the bars and makes the scene bigger.
     - Finding isn't catching: the catch spin shows the 4 found, luck 0.875 (Easy, 3 stars), and a tap catches exactly one of them. `spinOdds` checks Common > Rare > Epic, more luck = more Epics and Mechas, Mecha ≈ 4%.
-    - After that, Beach 1 is open, the house map is locked, and the daily button shows. The replay hides "4 new" and not the caught one.
+    - After that, Beach 1 is open, the house and forest maps are locked, and the daily button shows. The replay hides "4 new" and not the caught one.
     - With the same collection, a level gives the same layout. Compare hides the critters for up to 3 s (3 uses on Easy) and the hint recharges after 20 s.
     - A timeout gives 0 stars and no spin, but the best stars are kept. Beach 1 stays open.
     - The Easy critters' hiddenness is ≥ 0.6.
-    - The 4 finds are all from the backyard roster, with no repeats; rarities are 3/2/1 per map. The collection row and tab show 3 of 18 for a saved `caught`.
-  - **Hazards:** the beach gets darker, the house lights go out just before 5 s (the test skips to 4.7 s measured from `timeLeft`) and come back, and a backyard gust starts after 3 s.
+    - The 4 finds are all from the backyard roster, with no repeats; rarities are 3/2/1 per map. The collection row and tab show 3 of 24 for a saved `caught`.
+  - **Hazards:** the beach gets darker, the house lights go out just before 5 s (the test skips to 4.7 s measured from `timeLeft`) and come back, a backyard gust starts after 3 s, and with the house cleared Forest 1 opens and its fog is thicker (and the scene brighter) at 3.5 s than at the start.
   - **Always:** no page errors and no external requests.
-- `tests/bench_find.js`: the Find hiding benchmark. It loads all 15 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
+- `tests/bench_find.js`: the Find hiding benchmark. It loads all 20 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
 - `tests/screenshots.js`: writes `tests/shots/`.
-- `tests/fixtures/`: the rooms `living`, `kitchen`, `garden`, `bedroom`, `library`, `beach` (`.png`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_rooms_pixellab.py` makes the rooms with PixelLab: a 192×256 Pixen image each, saved 2× as 384×512; both details (`DETAIL`, 384 px, k 4, 32 or 64 colours) keep every pixel (1 generation per room). `make_rooms.py` / `make_living_room.py` are the old code-drawn JPEG rooms, kept as an offline fallback (`make_embed.py` uses a `.png` when there is one, else the `.jpg`). `make_scenes_pixellab.py` makes the Find scenes with the PixelLab API: a 768×288 Pro image at native pixel scale, centred on 1024×384, then the border outpainted in overlapping 200×200 `/inpaint` windows with the core's palette (about 37 generations per scene). `make_scenes.py` is the old code-drawn version, kept as an offline fallback. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
+- `tests/fixtures/`: the rooms `living`, `kitchen`, `garden`, `bedroom`, `library`, `beach` (`.png`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_forest_scene.py` draws `scene_forest.png` in code (a placeholder until PixelLab has credits for it; then add a `forest` entry to `make_scenes_pixellab.py`). `make_rooms_pixellab.py` makes the rooms with PixelLab: a 192×256 Pixen image each, saved 2× as 384×512; both details (`DETAIL`, 384 px, k 4, 32 or 64 colours) keep every pixel (1 generation per room). `make_rooms.py` / `make_living_room.py` are the old code-drawn JPEG rooms, kept as an offline fallback (`make_embed.py` uses a `.png` when there is one, else the `.jpg`). `make_scenes_pixellab.py` makes the Find scenes with the PixelLab API: a 768×288 Pro image at native pixel scale, centred on 1024×384, then the border outpainted in overlapping 200×200 `/inpaint` windows with the core's palette (about 37 generations per scene). `make_scenes.py` is the old code-drawn version, kept as an offline fallback. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
 
 To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` and/or `python3 tests/fixtures/make_scenes_pixellab.py /tmp/sc [house|backyard|beach]`, copy the images into `tests/fixtures/`, then run `python3 tests/fixtures/make_embed.py`. Ids must match `ROOMS` and `SCENES[].img`.
 
 ## Rules (keep in sync with README)
-- **Critters (Pixeleons):** `SPECIES` = 18 PixelLab 32×32 sprites (`tests/fixtures/critters/*32.png`, `make_critters_pixellab.py`) converted to `SPECIES_DEFS` rows (`o` outline/shade, `b` body, `e` eyes and dark lines) plus a `tone` map (0 outline, 1 shadow, 2 body, 3 highlight). 0–9 = the team (`PLAY_SPECIES`: 0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl), 10–17 = spider, hamster, hedgehog, crab, starfish, seagull, turtle, octopus (Find only). `HD_SPECIES` = all 18.
+- **Critters (Pixeleons):** `SPECIES` = 24 sprites: 18 PixelLab 32×32 ones (`tests/fixtures/critters/*32.png`, `make_critters_pixellab.py`) converted to `SPECIES_DEFS` rows (`o` outline/shade, `b` body, `e` eyes and dark lines) plus a `tone` map (0 outline, 1 shadow, 2 body, 3 highlight). 0–9 = the team (`PLAY_SPECIES`: 0 blob, 1 lizard, 2 bird, 3 bug, 4 cat, 5 fish, 6 snail, 7 mouse, 8 frog, 9 owl), 10–17 = spider, hamster, hedgehog, crab, starfish, seagull, turtle, octopus (Find only), 18–23 = the Forest's squirrel, toadstool, beetle, fox, badger, deer: stand-ins with `like: '<name>'`, which copies another def's rows and tone until their own sprites are made. `HD_SPECIES` = all 24.
   - Cell size `sizeS(mult)`: Find draws them at s = 1 (one pixel per scene pixel). Rooms are 384 wide with k 4, so S/M/L = s 1/2/3, the same on-screen sizes as the old critters.
   - Paint: Fill on the still-white body paints all of it (not the outline); otherwise it floods the same colour. Big = a 5×5 round brush.
   - Find critters: The bot paints them with `paint: 'scene'` (`scenePaint`): colours from the spot under each pixel, styled by the tone map (outline pulled toward the darkest local colour). `ink` = how much of that styling shows, `flat` = flat fill vs the spot's texture. `hidOf` counts a critter as √(px/100) × s / k in size (~1 for M in a room, ~0.7 in Find).
   - Tray, team row and unlocks only use `PLAY_SPECIES`.
 - **Pixeleons (the collection):** players call the critters Pixeleons in all UI text (code names keep "critter").
-  - `DEX` = 18 entries `{no, scene, name, rar, sp}`: 6 per Find map (backyard #1–6, beach #7–12, house #13–18), `rar` 0 Common ×3, 1 Rare ×2, 2 Epic ×1 per map (`RARITY`, `rarTag`). `rosterOf(scene)` is the bot's pool in `startFind` (`cfg.pool`), with no repeats until the roster runs out.
+  - `DEX` = 24 entries `{no, scene, name, rar, sp}`: 6 per Find map (backyard #1–6, beach #7–12, house #13–18, forest #19–24), `rar` 0 Common ×3, 1 Rare ×2, 2 Epic ×1 per map (`RARITY`, `rarTag`). `rosterOf(scene)` is the bot's pool in `startFind` (`cfg.pool`), with no repeats until the roster runs out.
   - Finding is not catching. `seekTap` floats "X!" (or "X · new!"). A passed level (stars > 0) runs the **catch spin** in `#leSpin` (`startSpin` / `stopSpin` / `spinFrame` / `spinReveal`, real time via `performance.now`): a reel of the found species, tap `#reel` to stop (auto-stop after 6 s). `spinPick` chooses at the tap: weight `RARITY[rar].w` (60/28/12) × luck for Rare and Epic; Mecha with chance `min(0.3, MECHA_P 0.04 × luck)`. The chosen card is put 9 cards ahead and the reel eases onto it. `#leBtns` stay hidden until the reveal.
   - Luck (`findLuck`, `LUCK`): set 0.7/1/1.5 × stars 0.8/1/1.25 × 0.75^hints × 0.85^compares × 1.5 on the daily.
   - `progress.caught` (names), `progress.mecha` (names), `progress.count` ({name: n}), `progress.daily` (the date key last claimed). `loadProgress` fills `count` for old saves.
@@ -58,18 +58,19 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
   - The seeker picks from `partyRooms()`: `PARTY_ROOMS` (living, kitchen, garden, by day) plus the room and tint of every open level.
   - Hide rules (`hideRules`): 1 hider → 3 critters / 145 s; 2 → 2 / 110 s; 3 → 1 / 75 s.
 - **Find mode:**
-  - `FIND` = 15 entries `{set, scene, tint, n, sec, extra, seed}`, 5 per scene. `FIND_SETS` are Easy/Medium/Hard, and `FIND_AI[set]` is the hiding config.
-  - Maps: `MAPS` (backyard, beach, house), `mapLevels(sc)`, `mapOpen(sc)` (first map, or any level of the previous map cleared), `nextFind(i)`. `findCode(i)` = "Backyard 2 · Easy". The levels screen's Find tab (`.maps`) is `#dailyBtn` plus a `.mapcard` per map (thumbnail, hazard, roster sprites, 5 `.lv.node[data-find]`, `.mlock` when locked).
+  - `FIND` = 20 entries `{set, scene, tint, n, sec, extra, seed}`, 5 per scene. New maps are appended at the end so old saves keep their stars (`loadProgress` pads `find`). `FIND_SETS` are Easy/Medium/Hard, and `FIND_AI[set]` is the hiding config.
+  - Maps: `MAPS` (backyard, beach, house, forest), `mapLevels(sc)`, `mapOpen(sc)` (first map, or any level of the previous map cleared), `nextFind(i)`. `findCode(i)` = "Backyard 2 · Easy". The levels screen's Find tab (`.maps`) is `#dailyBtn` plus a `.mapcard` per map (thumbnail, hazard, roster sprites, 5 `.lv.node[data-find]`, `.mlock` when locked).
   - Daily: `startFind(-1)` plays `dailyDef()` (an open map picked by a hash of `todayKey()`, Medium, n 5, 60 s). `game.F` is the level def everywhere (`game.fi` is -1 for the daily); its spin is claimed once a day.
   - `startFind(i)` pixelates the scene with `SCENE_DETAIL` (1024×384, k 3, 64 colours, F 1, so the pixel art stays crisp; the detail key is 'scene'), then `botHide(-1, n, FIND_AI, seeded(seed))`. It's deterministic: the same level gives the same layout.
-  - `findOpen(i)` = the map is open and i is its first level or the previous level of the map has stars. `progress.find[15]`.
+  - `findOpen(i)` = the map is open and i is its first level or the previous level of the map has stars. `progress.find[20]`.
   - `findStars()`: 1 for ≥ 60% found, 2 for all, 3 for all with no misses, no hints and no compares.
   - Hint and Compare cost luck (labels say "−25% luck" / "−15% luck"). Compare: `COMPARE_USES` [3, 2, 1] per set, `COMPARE_MS` 3 s per hold; while `comparing()`, `render` skips the critters (`#cmpBadge`). Hint: `HINT_MS` 20 s; a `fx` 'hint' ring sits around (not on) one unfound critter and the view pans there. Hooks: `comparing()`, `compareLeft`, `frameSum()`, `spin`, `spinOdds(names, luck)`, `daily()`.
   - Hazards (`HAZARDS`, `hazardState(now)`, `drawHazard(now)`), only while seeking, keyed by `F.scene`, strength `HAZARD_POWER[set]` (0.6/0.8/1). They're drawn over the frame, below the found outlines, and never block taps:
     - beach: a navy overlay that grows with elapsed time (up to 0.85 × power).
     - house: a near-black overlay every `HOUSE_CYCLE` 5 s, lasting (600 + 700 × power) ms × (1 + elapsed share), with a short flicker.
     - backyard: a leaf gust every `GUST_CYCLE` 6 s (first at 3 s) for `GUST_MS` 2.6 s, up to 1100 × power leaves over the whole scene.
-    - `__blend.hazard()` returns `{kind, dark, gust}`.
+    - forest: fog, `fog` = (0.35 + 0.65 × a `FOG_CYCLE` 7 s wave, peaks at 3.5 s) × (0.7 + 0.3 × elapsed share) × power. `fogImage` draws soft sine-noise clouds (2k-px cells, 8 alpha steps) into the small `fogCv`, redrawn every 80 ms and scaled up crisp.
+    - `__blend.hazard()` returns `{kind, dark, gust, fog?}`.
 - **Seek:** `SEEK_MS` 30 s (Find uses `round.seekMs`), shots = critters + `EXTRA_SHOTS` (3), and only misses cost a shot. Hit pad = 2 × k.
 - **Score:** hiders get 2 per survivor. The seeker gets found + floor(msLeft/5000) when everything is found.
 
@@ -92,7 +93,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
 - **Bot:**
   - `botHide(owner, count, cfgOrLevel, rng)` gives each critter its own zone across the width. It tries sizes × poses × spots, paints each idea (photo / smart), scores it with `hidOf`, and picks from the `pick` share.
   - It then hill-climbs `refine` times: it nudges position, rotation or flip and keeps any change that scores higher.
-  - Measured hiddenness: Vs Bot Easy ~0.77, Normal ~0.96, Hard ~0.99 (new rooms and sprites). Find Easy 0.70, Medium 0.88, Hard 0.96 (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
+  - Measured hiddenness: Vs Bot Easy ~0.77, Normal ~0.96, Hard ~0.99 (new rooms and sprites). Find Easy 0.70, Medium 0.88, Hard 0.96, the Forest too (`node tests/bench_find.js`; retune `FIND_AI` whenever the scenes change).
   - `planBotSeek` turns hiddenness into find times and misses.
 - **Game clock:** `clock` (ms). `__blend.skip(ms)` is for tests only.
 - **Storage:** settings in `localStorage['blendIn.v5']` and progress in `blendIn.progress`, both inside try/catch.
