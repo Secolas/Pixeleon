@@ -418,6 +418,54 @@ const FREE_SPOT = () => {
     const fog1 = (await page.evaluate(() => __blend.hazard())).fog, fb1 = await brightness();
     assert.ok(fog0 > 0 && fog1 > fog0 * 1.8 && fb1 > fb0, 'forest fog thickens in a wave and brightens the scene: ' + fog0 + ' -> ' + fog1 + ', ' + Math.round(fb0) + ' -> ' + Math.round(fb1));
 
+    // house power cuts with Reduce flashing: they fade in (no blink) and still go dark by 4.7 s
+    await page.evaluate(() => localStorage.setItem('blendIn.v5', JSON.stringify({ calm: true })));
+    await page.reload(); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    await playFind(2);
+    await page.evaluate(() => __blend.skip(3300 - (60000 - __blend.timeLeft())));
+    let d1 = 0; for (let i = 0; i < 80 && !d1; i++) { await page.waitForTimeout(20); d1 = (await page.evaluate(() => __blend.hazard())).dark; } // the first dark frame of the cut
+    assert.ok(d1 > 0 && d1 < 0.9, 'calm: the cut fades in instead of snapping or blinking: ' + d1);
+    await page.evaluate(() => __blend.skip(4700 - (60000 - __blend.timeLeft()))); await page.waitForTimeout(40);
+    assert.ok((await page.evaluate(() => __blend.hazard())).dark > 0.9, 'calm: still dark just before 5 s');
+
+    // the app shell: settings, the Android/browser back button, the installable-app files
+    await page.evaluate(() => localStorage.removeItem('blendIn.v5'));
+    await page.reload(); await page.waitForFunction(() => __blend.mode === 'setup');
+    const root = path.resolve(__dirname, '..'), fs = require('fs');
+    assert.strictEqual(await page.locator('link[rel=manifest]').count(), 1, 'manifest linked');
+    const man = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+    assert.ok(man.name === 'Pixeleon' && man.icons.some(i => i.purpose === 'maskable') && man.icons.every(i => fs.existsSync(path.join(root, i.src))), 'manifest names the app and its icons exist');
+    assert.ok(['sw.js', 'privacy.html'].every(f => fs.existsSync(path.join(root, f))), 'offline worker and privacy page');
+    assert.ok(await page.isVisible('#setBtn') && !(await page.isVisible('#menuBtn')), 'home: settings gear, no menu button');
+    await page.click('#setBtn'); await page.waitForSelector('#settings.on');
+    assert.ok(!(await page.isVisible('#setBtn')) && !(await page.isVisible('#menuBtn')), 'settings: no gear or menu');
+    await page.click('#vibSeg button[data-v=false]'); await page.click('#calmSeg button[data-v=true]'); await page.click('#sndSeg button[data-v=false]');
+    assert.deepStrictEqual(await page.evaluate(() => { const s = __blend.settings; return [s.vibrate, s.calm, s.muted]; }), [false, true, true], 'toggles change the settings');
+    assert.match(await page.getAttribute('#settings a[href="privacy.html"]', 'href'), /privacy/);
+    await page.goBack(); await page.waitForTimeout(100); // the real back button: the guard entry catches it
+    assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'back closes settings');
+    assert.ok(page.url().endsWith('index.html'), 'back stayed in the game');
+    await page.reload(); await page.waitForFunction(() => __blend.mode === 'setup');
+    assert.deepStrictEqual(await page.evaluate(() => { const s = __blend.settings; return [s.vibrate, s.calm, s.muted]; }), [false, true, true], 'settings kept after a reload');
+    assert.strictEqual(await page.evaluate(() => __blend.back()), true, 'first back on home: stay');
+    assert.match(await page.textContent('#toast'), /back again to exit/);
+    assert.strictEqual(await page.evaluate(() => __blend.back()), false, 'second back on home: leave the app');
+    await page.click('#findBtn'); await page.waitForSelector('#levels.on');
+    await page.evaluate(() => __blend.back()); assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'back from a menu goes home');
+    await page.click('#findBtn'); await page.waitForSelector('#levels.on'); await playFind(0);
+    await page.click('#fsBtn'); assert.ok(await page.evaluate(() => __blend.full));
+    await page.evaluate(() => __blend.back()); assert.ok(!(await page.evaluate(() => __blend.full)) && await page.evaluate(() => __blend.mode) === 'seek', 'back leaves full screen first');
+    await page.evaluate(() => __blend.back()); assert.match(await page.textContent('#menuBtn'), /Leave game/, 'mid-game back asks first');
+    await page.evaluate(() => __blend.back()); assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'a second back leaves the game');
+    await page.click('#setBtn'); await page.waitForSelector('#settings.on');
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(1), find: Array(20).fill(2), caught: ['frog'] })));
+    await page.click('#setDone'); await page.reload(); await page.click('#setBtn');
+    assert.match(await page.textContent('#progHint'), /^49 stars · 1 of 24/);
+    await page.click('#resetBtn'); assert.match(await page.textContent('#resetBtn'), /Tap again/);
+    assert.strictEqual(await page.evaluate(() => __blend.progress.caught.length), 1, 'the first tap only asks');
+    await page.click('#resetBtn');
+    assert.ok(await page.evaluate(() => __blend.progress.caught.length === 0 && __blend.progress.find.every(v => !v)), 'the second tap resets progress');
+
     // the collection: home row and the Pixeleons tab (caught = coloured, the rest are ??? silhouettes)
     await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(20).fill(0), caught: ['frog', 'crab', 'cat'] })));
     await page.reload();
@@ -454,6 +502,7 @@ const FREE_SPOT = () => {
     console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
     console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 4 maps (beach opens, house and forest locked), daily, collection row + tab 3 of 24');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts, forest fog waves');
+    console.log('      app: settings (sound, vibration, reduce flashing, reset), back button (settings, full screen, leave game, exit), manifest + icons + offline worker + privacy page');
     console.log('      desktop: scene fills the stage, maps two by two, keys pan, zoom and compare');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {

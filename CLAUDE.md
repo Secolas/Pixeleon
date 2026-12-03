@@ -25,9 +25,11 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - A timeout gives 0 stars and no spin, but the best stars are kept. Beach 1 stays open.
     - The Easy critters' hiddenness is ≥ 0.6.
     - The 4 finds are all from the backyard roster, with no repeats; rarities are 3/2/1 per map. The collection row and tab show 3 of 24 for a saved `caught`.
+  - **App shell:** with Reduce flashing the house cut fades in (first dark frame < 0.9) and is still > 0.9 at 4.7 s. The manifest is linked and its icons, `sw.js` and `privacy.html` exist. The gear shows only on home; the settings toggles save and survive a reload; the real back button (`goBack`) closes settings and stays in the game; back on home stays once (toast) then leaves; back from a menu goes home; mid-game it leaves full screen, then asks, then leaves. Reset progress needs two taps.
   - **Hazards:** the beach gets darker, the house lights go out just before 5 s (the test skips to 4.7 s measured from `timeLeft`) and come back, a backyard gust starts after 3 s, and with the house cleared Forest 1 opens and its fog is thicker (and the scene brighter) at 3.5 s than at the start.
   - **Desktop (1440x900):** the maps are two by two; in Forest 1 the intro mentions the keys, the scene covers the stage, the target bar is at most 960 px wide, the right arrow pans, + zooms, 0 resets, holding C compares (one of 3 Easy uses) and letting go stops.
   - **Always:** no page errors and no external requests.
+- `manifest.webmanifest`, `sw.js`, `icons/` (`tests/fixtures/make_icons.py` from `hero/mascot.png`: `icon-192`, `icon-512`, `maskable-512`), `privacy.html`: the installable app. `sw.js` is a stale-while-revalidate cache (`VERSION` `pixeleon-v1`; bump it on release) and is registered only over http(s), so `file://` and the tests make no requests. `privacy.html` has no personal contact details (it points to the Play listing).
 - `tests/bench_find.js`: the Find hiding benchmark. It loads all 20 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
 - `tests/screenshots.js`: writes `tests/shots/`.
 - `tests/fixtures/`: the rooms `living`, `kitchen`, `garden`, `bedroom`, `library`, `beach` (`.png`), the Find scenes `scene_*.png`, `room.jpg`, and the generators. `make_forest_scene.py` draws `scene_forest.png` in code and `make_forest_critters.py` draws the Forest's 6 Pixeleons (shapes on a 32×32 grid → the same 4-tone map, plus hand-placed eyes and markings; writes `rows.json` and 8× previews). Both are placeholders: see **PixelLab to-do**. `make_rooms_pixellab.py` makes the rooms with PixelLab: a 192×256 Pixen image each, saved 2× as 384×512; both details (`DETAIL`, 384 px, k 4, 32 or 64 colours) keep every pixel (1 generation per room). `make_rooms.py` / `make_living_room.py` are the old code-drawn JPEG rooms, kept as an offline fallback (`make_embed.py` uses a `.png` when there is one, else the `.jpg`). `make_scenes_pixellab.py` makes the Find scenes with the PixelLab API: a 768×288 Pro image at native pixel scale, centred on 1024×384, then the border outpainted in overlapping 200×200 `/inpaint` windows with the core's palette (about 37 generations per scene). `make_scenes.py` is the old code-drawn version, kept as an offline fallback. `make_embed.py` rebuilds the `BLEND_ROOMS` line.
@@ -106,8 +108,14 @@ The Forest was made without PixelLab (the account ran out). Replace these, then 
 - **Storage:** settings in `localStorage['blendIn.v5']` and progress in `blendIn.progress`, both inside try/catch.
 - **Test hooks:** `window.__blend` (mode, view, players, roles, progress, unlocked(), levels, resetProgress(), image(), critters(), shading(), botTrial(), skip()…).
 
+## App shell
+- **Settings** (`#settings`, mode 'settings'): `#setBtn` (gear `PX_ICONS.gear`, fixed top right where `#menuBtn` sits, shown only on setup) → `openSettings` / `closeSettings` (`#setDone`). `buildSettings` fills `#sndSeg` (`settings.muted`), `#vibSeg` (`settings.vibrate`, checked in `vibrate()`), `#calmSeg` (`settings.calm`), `#progHint`, `#aboutVer` (`APP_VERSION`). `#resetBtn` arms for 3 s, a second tap resets (`blankProgress`).
+- **Reduce flashing** (`settings.calm`): the house cut fades in over 400 ms. Without it the cut has one short blink (90–180 ms in), never a strobe.
+- **Back button:** a guard history entry is pushed after the first pointerdown/keydown (`guard`); `popstate` calls `handleBack()`: full screen off → settings closed → paint view done → on home the first press shows `toast('Press back again to exit')` and a second within 2 s really goes back → otherwise `#menuBtn` (home from menus, "Leave game?" mid-game). Hooks: `__blend.back()`, `__blend.settings`.
+- `toast(text, ms)` is the global message (`#toast`).
+
 ## Main menu
-`#menuBtn` is fixed top right on every screen except setup. One tap on final/levels/levelEnd, and two taps (within 2.5 s) mid-game. `goMenu()` resets the game.
+`#menuBtn` is fixed top right on every screen except setup and settings. One tap on final/levels/levelEnd/partySetup (and settings closes), and two taps (within 2.5 s) mid-game. `goMenu()` resets the game.
 
 ## Screen sizes
 - Phones are the base layout. `@media (min-width:700px) and (min-height:560px)`: `.pad` is drawn at `zoom:1.2`, and the play bars (`.timer`, `.targets`, `.minimap`, `.bottom > *`) are centred at most 960 px wide.

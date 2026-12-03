@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#efe9dc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Pixeleon</title>
 <style>
   /* Jersey 10 by The Soft Type Project Authors, SIL Open Font License 1.1 (tests/fixtures/fonts/Jersey10-OFL.txt), embedded so the game stays offline */
@@ -81,6 +84,15 @@
   #muteBtn svg { width:22px; height:22px; }
   #menuBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:62px; z-index:5; height:40px; border:0; border-radius:0; background:var(--card); padding:0 12px; font-size:20px; font-weight:700; color:var(--fg); box-shadow:var(--frame); }
   #menuBtn.armed { background:var(--ink); color:#fff; }
+  #setBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:62px; z-index:5; width:40px; height:40px; border:0; border-radius:0; background:var(--card); display:flex; align-items:center; justify-content:center; color:var(--fg); box-shadow:var(--frame); cursor:pointer; padding:0; }
+  #setBtn svg { width:22px; height:22px; }
+  .toast { position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; background:var(--ink); color:#fff; padding:8px 16px; font-size:20px; box-shadow:var(--frame); white-space:nowrap; pointer-events:none; }
+  #settings .card .label { margin-top:4px; }
+  #settings .card .seg { margin:0 0 12px; }
+  #settings .card .btn { width:100%; margin:8px 0 4px; }
+  #settings .about p { margin:0 0 8px; font-size:19px; color:var(--muted); line-height:1.25; }
+  #settings .about a { color:var(--fg); }
+  #resetBtn.armed { background:var(--ink); color:#fff; }
   #pass .pad, #final .pad { flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; }
   .meta { color:var(--muted); margin-bottom:14px; font-size:19px; text-transform:uppercase; letter-spacing:.04em; }
   .bigname { font-size:52px; font-weight:700; margin:6px 0 8px; word-break:break-word; line-height:1.05; }
@@ -245,6 +257,8 @@
 <body>
 <button id="muteBtn" aria-label="Mute"></button>
 <button id="menuBtn" class="hidden">Menu</button>
+<button id="setBtn" aria-label="Settings"></button>
+<div class="toast hidden" id="toast"></div>
 <canvas id="ghost"></canvas>
 <section id="setup" class="screen on">
   <div class="pad">
@@ -277,6 +291,30 @@
         </ul>
       </details>
     </div>
+  </div>
+</section>
+
+<section id="settings" class="screen">
+  <div class="pad">
+    <h2 style="margin:6px 0 12px">Settings</h2>
+    <div class="card">
+      <div class="label">Sound</div><div class="seg" id="sndSeg"></div>
+      <div class="label">Vibration</div><div class="seg" id="vibSeg"></div>
+      <div class="label">Reduce flashing</div><div class="seg" id="calmSeg"></div>
+      <div class="hint">Gentler hazards: House power cuts fade in instead of flickering.</div>
+    </div>
+    <div class="card">
+      <div class="label">Progress</div>
+      <div class="hint" id="progHint"></div>
+      <button class="btn secondary" id="resetBtn">Reset progress</button>
+    </div>
+    <div class="card about">
+      <div class="label">About</div>
+      <p id="aboutVer"></p>
+      <p>Pixel art made with PixelLab and by hand. Font: Jersey 10 by The Soft Type Project Authors, SIL Open Font License 1.1.</p>
+      <p>Privacy: Pixeleon collects no personal data. Your settings and progress are saved only on this device. There are no accounts, ads or tracking. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
+    </div>
+    <button class="btn" id="setDone">Done</button>
   </div>
 </section>
 
@@ -460,6 +498,7 @@ const PX_ICONS = {
   mute: ['.....#.....', '....##.....', '...###.....', '######.#..#', '######..##.', '######..##.', '######.#..#', '...###.....', '....##.....', '.....#.....', '...........'],
   find: ['..####.....', '.#....#....', '#..##..#...', '#.#....#...', '#......#...', '#......#...', '.#....#....', '..######...', '.......##..', '........##.', '.........##'],
   album: ['###########', '#.........#', '#.##...##.#', '#.##...##.#', '#.........#', '#.........#', '#.##...##.#', '#.##...##.#', '#.........#', '###########', '...........'],
+  gear: ['....###....', '.##.###.##.', '.#########.', '..##...##..', '###.....###', '###.....###', '###.....###', '..##...##..', '.#########.', '.##.###.##.', '....###....'],
   computer: ['###########', '#.........#', '#..#...#..#', '#..#...#..#', '#.........#', '#..#####..#', '#.........#', '###########', '....###....', '..#######..', '...........'],
   party: ['.###...###.', '.###...###.', '.###...###.', '...........', '.###...###.', '#####.#####', '#####.#####', '#####.#####', '#####.#####', '...........', '...........'],
   play: ['.#.........', '.###.......', '.#####.....', '.#######...', '.#########.', '.#######...', '.#####.....', '.###.......', '.#.........', '...........', '...........'],
@@ -590,8 +629,10 @@ function hazardState(now) { // what the hazard is doing right now: { kind, dark 
   if (H.kind === 'beach') return { kind: H.kind, dark: Math.round(el * 0.85 * P * 20) / 20, gust: -1 };
   if (H.kind === 'house') {
     const off = (600 + 700 * P) * (1 + el), c = t % HOUSE_CYCLE, out = t >= HOUSE_CYCLE - off && c >= HOUSE_CYCLE - off;
-    const flick = out && c - (HOUSE_CYCLE - off) < 160 && Math.floor(c / 40) % 2; // a quick flicker as the power dies
-    return { kind: H.kind, dark: out && !flick ? 0.93 : 0, gust: -1 };
+    const into = c - (HOUSE_CYCLE - off); // ms since the cut began
+    if (settings.calm) return { kind: H.kind, dark: out ? Math.round(0.93 * Math.min(1, into / 400) * 100) / 100 : 0, gust: -1 }; // Reduce flashing: fade, no blink
+    const blink = out && into >= 90 && into < 180; // the lights come back once, briefly, as the power dies (a single blink, not a strobe)
+    return { kind: H.kind, dark: out && !blink ? 0.93 : 0, gust: -1 };
   }
   if (H.kind === 'forest') { // fog banks drift right to left; they thicken in waves (peaks at 3.5 s, 10.5 s, ...) and as time runs out
     const wave = 0.5 - 0.5 * Math.cos(t / FOG_CYCLE * Math.PI * 2);
@@ -678,10 +719,12 @@ function neutralSprite(sp) {
 
 // ---------- settings ----------
 function loadSettings() {
-  const d = { muted: false, names: ['', '', '', ''], count: 3, detail: 'normal', laps: 1 };
+  const d = { muted: false, vibrate: true, calm: false, names: ['', '', '', ''], count: 3, detail: 'normal', laps: 1 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
     if (typeof s.muted === 'boolean') d.muted = s.muted;
+    if (typeof s.vibrate === 'boolean') d.vibrate = s.vibrate;
+    if (typeof s.calm === 'boolean') d.calm = s.calm;
     if (Array.isArray(s.names)) for (let i = 0; i < 4; i++) if (typeof s.names[i] === 'string') d.names[i] = s.names[i].slice(0, 10);
     if ([2, 3, 4].includes(s.count)) d.count = s.count;
     if (DETAIL[s.detail]) d.detail = s.detail;
@@ -723,7 +766,7 @@ const sfx = {
   end() { tone(500, 0.25, 'triangle', 0.1, 220); },
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.15, 'square', 0.05, null, i * 0.09)); },
 };
-function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+function vibrate(p) { if (!settings.vibrate) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 const muteBtn = $('muteBtn');
 function drawMute() {
   muteBtn.innerHTML = icon(settings.muted ? 'mute' : 'sound');
@@ -983,7 +1026,7 @@ const fx = [];
 const cv = $('cv'), ctx = cv.getContext('2d'), zoom = $('zoom'), zctx = zoom.getContext('2d');
 let clock = 0, lastReal = performance.now();
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); $('menuBtn').classList.toggle('hidden', id === 'setup'); resetMenuBtn(); if (id === 'play') fit(); }
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); $('menuBtn').classList.toggle('hidden', id === 'setup' || id === 'settings'); $('setBtn').classList.toggle('hidden', id !== 'setup'); resetMenuBtn(); if (id === 'play') fit(); }
 const isBot = i => !!(game && game.players[i] && game.players[i].bot);
 const pname = i => game.players[i].name;
 function fmt(ms) { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
@@ -1916,6 +1959,7 @@ function goMenu() {
   buildSetup(); show('setup');
 }
 $('menuBtn').addEventListener('click', () => {
+  if (mode === 'settings') return closeSettings();
   if (mode === 'final' || mode === 'levels' || mode === 'levelEnd' || mode === 'partySetup') return goMenu();
   if (menuTimer) return goMenu();
   $('menuBtn').classList.add('armed'); $('menuBtn').textContent = 'Leave game?';
@@ -1923,9 +1967,55 @@ $('menuBtn').addEventListener('click', () => {
 });
 document.addEventListener('contextmenu', e => { if (e.target === cv || e.target === zoom || e.target.closest('.tray')) e.preventDefault(); });
 
+// ---------- settings screen ----------
+const APP_VERSION = '1.0.0';
+let toastTimer = 0;
+function toast(t, ms = 1800) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), ms); }
+let resetTimer = 0;
+function disarmReset() { clearTimeout(resetTimer); resetTimer = 0; $('resetBtn').classList.remove('armed'); $('resetBtn').textContent = 'Reset progress'; }
+function buildSettings() {
+  const onOff = (el, val, set) => seg(el, [[true, 'On'], [false, 'Off']], val, v => { set(v); saveSettings(); buildSettings(); });
+  onOff($('sndSeg'), !settings.muted, v => { settings.muted = !v; drawMute(); if (v) sfx.place(); });
+  onOff($('vibSeg'), settings.vibrate, v => { settings.vibrate = v; if (v) vibrate(30); });
+  onOff($('calmSeg'), settings.calm, v => { settings.calm = v; });
+  const stars = progress.stars.reduce((a, b) => a + b, 0) + progress.find.reduce((a, b) => a + b, 0);
+  $('progHint').textContent = stars + ' stars · ' + progress.caught.length + ' of ' + DEX.length + ' Pixeleons caught · ' + progress.mecha.length + ' Mecha. Saved on this device only.';
+  $('aboutVer').textContent = 'Pixeleon ' + APP_VERSION;
+}
+function openSettings() { disarmReset(); mode = 'settings'; buildSettings(); show('settings'); }
+function closeSettings() { disarmReset(); mode = 'setup'; buildSetup(); show('setup'); }
+$('setBtn').innerHTML = icon('gear');
+$('setBtn').addEventListener('click', () => { audio(); openSettings(); });
+$('setDone').addEventListener('click', closeSettings);
+$('resetBtn').addEventListener('click', () => { // two taps: the first one asks
+  if (!resetTimer) { $('resetBtn').classList.add('armed'); $('resetBtn').textContent = 'Tap again to erase everything'; resetTimer = setTimeout(disarmReset, 3000); return; }
+  disarmReset(); progress = blankProgress(); saveProgress(); buildSettings(); toast('Progress reset');
+});
+
+// ---------- the Android back button (and the browser's): one guard history entry, pushed after the player touches the page ----------
+let guarded = false, exitAt = 0;
+function guard() { if (guarded) return; guarded = true; try { history.pushState({ pixeleon: 1 }, ''); } catch (e) {} }
+['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, guard, true));
+function handleBack() { // true = handled inside the game; false = leave the app
+  if ($('play').classList.contains('full')) { setFull(false); return true; }
+  if (mode === 'settings') { closeSettings(); return true; }
+  if (mode === 'setup') {
+    if (Date.now() - exitAt < 2000) return false;
+    exitAt = Date.now(); toast('Press back again to exit'); return true;
+  }
+  if (mode === 'hide' && round && round.view === 'paint') { $('paintDone').click(); return true; }
+  $('menuBtn').click(); return true; // menus go home; mid-game the first press asks "Leave game?"
+}
+window.addEventListener('popstate', () => { guarded = false; if (handleBack()) guard(); else history.back(); });
+
+// ---------- installable app: offline cache (only when served over http/https, not from a file) ----------
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+
 // ---------- test hooks ----------
 window.__blend = {
   get mode() { return mode; },
+  get settings() { return JSON.parse(JSON.stringify(settings)); },
+  back() { return handleBack(); },
   get view() { return round ? round.view : null; },
   pan() { return round ? { zx: round.zx, zy: round.zy, z: round.z || 1 } : null; },
   get players() { return game ? game.players.map(p => ({ name: p.name, score: p.score })) : []; },
