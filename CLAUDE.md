@@ -25,6 +25,7 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - A timeout gives 0 stars and no spin, but the best stars are kept. Beach 1 stays open.
     - The Easy critters' hiddenness is ≥ 0.6.
     - The 4 finds are all from the backyard roster, with no repeats; rarities are 3/2/1 per map. The collection row and tab show 3 of 18 for a saved `caught`.
+    - Evolve: with snail ×2 and bug ×4, home says "1 ready to evolve", only the bug card is `.ready`, the snail's `#evoBtn` is disabled, and evolving the bug gives mecha [bug], count 1 (kept after a reload).
   - **Hazards:** the beach gets darker, the house lights go out just before 5 s (the test skips to 4.7 s measured from `timeLeft`) and come back, and a backyard gust starts after 3 s.
   - **Always:** no page errors and no external requests.
 - `tests/bench_find.js`: the Find hiding benchmark. It loads all 15 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
@@ -44,6 +45,7 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
   - Finding is not catching. `seekTap` floats "X!" (or "X · new!"). A passed level (stars > 0) runs the **catch spin** in `#leSpin` (`startSpin` / `stopSpin` / `spinFrame` / `spinReveal`, real time via `performance.now`): a reel of the found species, tap `#reel` to stop (auto-stop after 6 s). `spinPick` chooses at the tap: weight `RARITY[rar].w` (60/28/12) × luck for Rare and Epic; Mecha with chance `min(0.3, MECHA_P 0.04 × luck)`. The chosen card is put 9 cards ahead and the reel eases onto it. `#leBtns` stay hidden until the reveal.
   - Luck (`findLuck`, `LUCK`): set 0.7/1/1.5 × stars 0.8/1/1.25 × 0.75^hints × 0.85^compares × 1.5 on the daily.
   - `progress.caught` (names), `progress.mecha` (names), `progress.count` ({name: n}), `progress.daily` (the date key last claimed). `loadProgress` fills `count` for old saves.
+  - **Evolve:** `EVOLVE` [5, 4, 3] copies (Common/Rare/Epic) turn a caught Pixeleon into its Mecha; one copy is kept (`count` = copies − (need − 1)). `copies(d)`, `canEvolve(d)`, `evoReady()`. Caught `.dexcard`s are `.got` (`.ready` when they can evolve) with an `.evo` bar, and open `#dexModal` (`openDex` / `closeDex`, `#evoBtn`, `evolve(d)` flips between the two sprites, then saves). Home `#dexLabel` and the spin reveal say when one is ready. Hooks: `evolving`, `setProgress(p)`.
   - `dexSprite(d, caught, mecha)` draws the tone map in `DEX_PAL[scene]` (or `MECHA_PAL`), or a dark silhouette. Shown in the home row (`#dexBtn` → the Pixeleons tab) and in the levels screen's 'dex' tab (`.dexcard` with ×count and rarity tag, `???` for uncaught).
   - Uncaught first: `startFind` passes `prefer` (the roster's uncaught species) and `botHide` picks from those before the rest. The intro's `#passRole` adds "· N new".
   - They start as `WHITE[tone]` (shaded white porcelain, 4 greys) and are static; the eraser restores that. `NEUTRAL[tone]` colours the stickers (tray, team, rewards).

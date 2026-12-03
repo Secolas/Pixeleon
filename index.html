@@ -198,6 +198,22 @@
   .mapcard .mlock { position:absolute; left:50%; top:26%; transform:translate(-50%,-50%); background:var(--ink); color:#fff; font-size:19px; padding:3px 10px; white-space:nowrap; }
   .dexcard .cnt { position:absolute; top:8px; right:8px; font-size:16px; color:var(--muted); }
   .dexcard .rar { margin-top:2px; }
+  .lv.dexcard.got { cursor:pointer; }
+  .evo { display:flex; align-items:center; gap:4px; margin:5px 4px 0; font-size:14px; color:var(--muted); }
+  .evo .bar { flex:1; height:6px; background:var(--soft); box-shadow:0 0 0 2px var(--ink); }
+  .evo .bar i { display:block; height:100%; background:var(--gold); }
+  .evo.ready { color:var(--ink); font-weight:700; justify-content:center; }
+  .evo.ready svg { width:12px; height:12px; }
+  .lv.dexcard.ready { background:#fff4c2; }
+  .modal { position:fixed; inset:0; z-index:20; background:rgba(36,33,29,.72); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .modal .card { width:100%; max-width:360px; margin:0; text-align:center; }
+  #dmCv { width:160px; image-rendering:pixelated; display:block; margin:6px auto 4px; }
+  #dmName { font-size:32px; font-weight:700; line-height:1.1; }
+  #dmEvo { margin:12px 0 4px; }
+  #dmEvo .bar { height:10px; }
+  #dmText { margin:6px 0 12px; }
+  .evolving #dmCv { animation:evoshake .12s steps(2) infinite; }
+  @keyframes evoshake { 50% { transform:translateX(2px); } }
   .spin .sh { display:flex; justify-content:space-between; align-items:baseline; font-size:19px; }
   .spin .sh b { font-size:24px; }
   .reel { position:relative; height:86px; margin:8px 0 6px; overflow:hidden; background:var(--soft); box-shadow:var(--frame); cursor:pointer; touch-action:manipulation; }
@@ -294,6 +310,19 @@
   </div>
 </section>
 
+<div class="modal hidden" id="dexModal">
+  <div class="card">
+    <div class="meta" id="dmMeta"></div>
+    <canvas id="dmCv" width="32" height="32"></canvas>
+    <div id="dmName"></div>
+    <div id="dmRar"></div>
+    <div class="evo" id="dmEvo"><div class="bar"><i id="dmBar"></i></div><span id="dmCount"></span></div>
+    <div class="hint" id="dmText"></div>
+    <button class="btn accent" id="evoBtn">Evolve to Mecha</button>
+    <div style="height:10px"></div>
+    <button class="btn secondary" id="dmClose">Close</button>
+  </div>
+</div>
 <section id="levelEnd" class="screen">
   <div class="pad" style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center">
     <div class="meta" id="leMeta"></div>
@@ -408,6 +437,7 @@ const HINT_MS = 20000; // Find mode: the hint recharges like in hidden-object ga
 const COMPARE_USES = [3, 2, 1], COMPARE_MS = 3000; // Find mode: hold Compare to see the scene without critters (Easy/Medium/Hard uses)
 // Catch spin luck: how likely the reel lands on a Rare or Epic (and a Mecha). Help has a price: each hint or compare lowers it.
 const LUCK = { set: [0.7, 1, 1.5], stars: [0, 0.8, 1, 1.25], hint: 0.75, compare: 0.85, daily: 1.5 };
+const EVOLVE = [5, 4, 3]; // copies to evolve into the Mecha form (Common, Rare, Epic); one copy is kept
 const RARITY = [{ name: 'Common', w: 60 }, { name: 'Rare', w: 28 }, { name: 'Epic', w: 12 }], MECHA_P = 0.04; // reel weights; Mecha chance = MECHA_P x luck
 const SEEK_MS = 30000, LAPS_OPTS = [1, 2], REVEAL_MS = 2600, HIT_PAD = 2, EXTRA_SHOTS = 3;
 const SIZES = [['S', 0.5], ['M', 1], ['L', 1.5]];
@@ -603,6 +633,8 @@ function dexSprite(d, caught, mecha) { // caught: the sprite in its map's colour
   return c;
 }
 const isCaught = d => progress.caught.includes(d.name), hasMecha = d => progress.mecha.includes(d.name);
+const copies = d => isCaught(d) ? progress.count[d.name] || 1 : 0, canEvolve = d => isCaught(d) && !hasMecha(d) && copies(d) >= EVOLVE[d.rar];
+const evoReady = () => DEX.filter(canEvolve).length;
 const rarTag = (r, mecha) => '<span class="rar r' + r + (mecha ? ' mecha' : '') + '">' + (mecha ? 'Mecha ' : '') + RARITY[r].name + '</span>';
 const PLAY_SPECIES = ['blob', 'lizard', 'bird', 'bug', 'cat', 'fish', 'snail', 'mouse', 'frog', 'owl'].map(n => SPECIES.findIndex(S => S.name === n)), HD_SPECIES = SPECIES.map((S, i) => i);
 if (PLAY_SPECIES.some((sp, i) => sp !== i)) throw new Error('the team must be species 0-9');
@@ -937,7 +969,7 @@ function buildSetup() {
   $('collLabel').textContent = 'Your team · ' + owned.size + ' of ' + PLAY_SPECIES.length;
   const dm = $('dexMeet'); dm.innerHTML = '';
   DEX.forEach(d => { const c = dexSprite(d, isCaught(d)), S = SPECIES[d.sp]; c.style.width = Math.round(S.w * 0.62) + 'px'; c.title = isCaught(d) ? cap(d.name) : '???'; dm.appendChild(c); });
-  $('dexLabel').textContent = progress.caught.length + ' of ' + DEX.length + ' Pixeleons caught' + (progress.mecha.length ? ' · ' + progress.mecha.length + ' Mecha' : '');
+  $('dexLabel').textContent = progress.caught.length + ' of ' + DEX.length + ' Pixeleons caught' + (progress.mecha.length ? ' · ' + progress.mecha.length + ' Mecha' : '') + (evoReady() ? ' · ' + evoReady() + ' ready to evolve!' : '');
   const won = progress.stars.filter(x => x > 0).length, stars = progress.stars.reduce((a, b) => a + b, 0);
   const fdone = progress.find.filter(x => x > 0).length, fstars = progress.find.reduce((a, b) => a + b, 0);
   const nx = playNext(), F = FIND[nx], at = mapLevels(F.scene).indexOf(nx);
@@ -1560,14 +1592,16 @@ function buildLevels() {
   $('lvDetail').classList.toggle('hidden', lvTab !== 'bot');
   const grid = $('lvgrid'); grid.innerHTML = ''; grid.className = 'lvgrid' + (lvTab === 'find' ? ' wide' : '');
   if (lvTab === 'dex') {
-    $('levelsSub').textContent = 'Every map has its own 6 Pixeleons: 3 Common, 2 Rare, 1 Epic, and each has a Mecha form. Pass a level to spin for one you found. ' + progress.caught.length + ' of ' + DEX.length + ' caught · ' + progress.mecha.length + ' of ' + DEX.length + ' Mecha';
+    $('levelsSub').textContent = 'Every map has 6 Pixeleons: 3 Common, 2 Rare, 1 Epic. Pass a level to spin for one you found. ' + progress.caught.length + ' of ' + DEX.length + ' caught · ' + progress.mecha.length + ' of ' + DEX.length + ' Mecha. Repeats evolve: ' + EVOLVE.join(' / ') + ' copies of a Common / Rare / Epic make its Mecha. Tap one to see it.';
     [...new Set(DEX.map(d => d.scene))].forEach(sc => {
       const list = DEX.filter(d => d.scene === sc), head = document.createElement('div'); head.className = 'lvset'; head.style.gridColumn = '1 / -1';
       head.innerHTML = '<b>' + SCENES[sc].name + '</b><span>' + list.filter(isCaught).length + ' / ' + list.length + ' caught</span>'; grid.appendChild(head);
       list.forEach(d => {
         const card = document.createElement('div'), got = isCaught(d), mk = hasMecha(d), S = SPECIES[d.sp], cv2 = dexSprite(d, got, mk); card.className = 'lv dexcard'; card.dataset.dex = d.no;
         cv2.style.width = S.w * 2 + 'px'; card.appendChild(cv2);
-        card.insertAdjacentHTML('beforeend', '<span class="n">#' + String(d.no).padStart(2, '0') + '</span>' + (got ? '<span class="cnt">×' + (progress.count[d.name] || 1) + '</span>' : '') + '<div class="nm">' + (got ? cap(d.name) : '???') + '</div>' + rarTag(d.rar, mk));
+        card.insertAdjacentHTML('beforeend', '<span class="n">#' + String(d.no).padStart(2, '0') + '</span>' + (got ? '<span class="cnt">×' + copies(d) + '</span>' : '') + '<div class="nm">' + (got ? cap(d.name) : '???') + '</div>' + rarTag(d.rar, mk));
+        if (got && !mk) card.insertAdjacentHTML('beforeend', canEvolve(d) ? '<div class="evo ready">' + icon('play') + ' Evolve!</div>' : '<div class="evo"><div class="bar"><i style="width:' + Math.round(copies(d) / EVOLVE[d.rar] * 100) + '%"></i></div><span>' + copies(d) + '/' + EVOLVE[d.rar] + '</span></div>');
+        if (got) { card.classList.add('got'); card.classList.toggle('ready', canEvolve(d)); card.onclick = () => openDex(d); }
         grid.appendChild(card);
       });
     });
@@ -1722,13 +1756,43 @@ function spinReveal() {
   const c = $('spinCv'), S = SPECIES[d.sp]; c.width = S.w; c.height = S.h; c.getContext('2d').drawImage(dexSprite(d, true, spin.mecha), 0, 0);
   $('spinRar').outerHTML = rarTag(d.rar, spin.mecha).replace('<span ', '<span id="spinRar" ');
   $('spinName').textContent = '#' + String(d.no).padStart(2, '0') + ' ' + cap(d.name);
-  const n = progress.count[d.name], line = isNew ? 'New Pixeleon! Collection: ' + progress.caught.length + ' of ' + DEX.length + '.' : 'You have ' + n + ' now.';
+  const n = progress.count[d.name], line = isNew ? 'New Pixeleon! Collection: ' + progress.caught.length + ' of ' + DEX.length + '.' : canEvolve(d) ? 'You have ' + n + ': ready to evolve into a Mecha! Open your collection.' : hasMecha(d) ? 'You have ' + n + ' now.' : 'You have ' + n + ' of ' + EVOLVE[d.rar] + ' to evolve.';
   $('spinText').textContent = (newMecha ? 'A Mecha! ' : spin.mecha ? 'Another Mecha. ' : '') + line;
   $('spinTap').classList.add('hidden'); $('spinTap').textContent = 'Tap the reel to stop it'; $('spinOut').classList.remove('hidden'); $('leBtns').classList.remove('hidden');
   vibrate(spin.mecha || d.rar === 2 ? [30, 40, 30] : 25); sfx.win();
   const r = $('reel'); burstDom(r);
 }
 function burstDom(el) { el.animate([{ background: '#fff4c2' }, { background: 'var(--soft)' }], { duration: 600 }); }
+// ---------- a Pixeleon's card: copies, and evolving repeats into the Mecha form ----------
+let dexOpen = null, evolving = false;
+function drawDm(d, mecha) { const c = $('dmCv'), S = SPECIES[d.sp]; c.width = S.w; c.height = S.h; c.getContext('2d').drawImage(dexSprite(d, true, mecha), 0, 0); }
+function openDex(d) {
+  dexOpen = d; const mk = hasMecha(d), n = copies(d), need = EVOLVE[d.rar];
+  $('dmMeta').textContent = '#' + String(d.no).padStart(2, '0') + ' · ' + SCENES[d.scene].name;
+  drawDm(d, mk); $('dmName').textContent = (mk ? 'Mecha ' : '') + cap(d.name); $('dmRar').innerHTML = rarTag(d.rar, mk);
+  $('dmEvo').classList.toggle('hidden', mk); $('dmBar').style.width = Math.min(100, Math.round(n / need * 100)) + '%'; $('dmCount').textContent = n + '/' + need;
+  $('dmText').textContent = mk ? 'Evolved! You have ' + n + (n === 1 ? ' copy.' : ' copies.') : canEvolve(d) ? 'Ready! Evolving uses ' + (need - 1) + ' copies and keeps this one.' : 'Catch ' + (need - n) + ' more to evolve it into a Mecha.';
+  $('evoBtn').classList.toggle('hidden', mk); $('evoBtn').disabled = !canEvolve(d);
+  $('dexModal').classList.remove('hidden', 'evolving');
+}
+function closeDex() { if (evolving) return; $('dexModal').classList.add('hidden'); dexOpen = null; if (mode === 'levels') buildLevels(); buildSetup(); }
+function evolve(d) {
+  if (!canEvolve(d) || evolving) return false;
+  progress.count[d.name] = copies(d) - (EVOLVE[d.rar] - 1); progress.mecha.push(d.name); saveProgress();
+  evolving = true; $('dexModal').classList.add('evolving'); $('evoBtn').disabled = true; $('dmText').textContent = 'Evolving…';
+  const flips = [260, 220, 180, 150, 120, 100, 80, 70, 60, 60, 60, 60]; let k = 0;
+  const step = () => {
+    if (k < flips.length) { drawDm(d, k % 2 === 0); k++; if (k % 2) sfx.tick(); return setTimeout(step, flips[k - 1]); }
+    evolving = false; $('dexModal').classList.remove('evolving'); openDex(d);
+    $('dmText').textContent = 'Mecha ' + cap(d.name) + '! ' + progress.mecha.length + ' of ' + DEX.length + ' Mecha.';
+    $('dexModal').querySelector('.card').animate([{ background: '#fff4c2' }, { background: 'var(--card)' }], { duration: 700 });
+    sfx.win(); vibrate([30, 40, 60]);
+  };
+  step(); return true;
+}
+$('evoBtn').addEventListener('click', () => { if (dexOpen) evolve(dexOpen); });
+$('dmClose').addEventListener('click', closeDex);
+$('dexModal').addEventListener('click', e => { if (e.target === $('dexModal')) closeDex(); });
 $('reel').addEventListener('pointerdown', e => { e.preventDefault(); stopSpin(); });
 $('levelsBtn').addEventListener('click', () => { audio(); openLevels('bot'); });
 $('leNext').addEventListener('click', () => game.kind === 'find' ? startFind(game.fi + 1) : startLevel(game.lvl + 1));
@@ -1869,6 +1933,8 @@ window.__blend = {
   get spin() { return { state: spin.state, out: spin.out ? spin.out.name : null, mecha: spin.mecha, luck: spin.luck, found: (spin.found || []).map(d => d.name) }; },
   spinOdds(names, luck) { const f = names.map(n => DEX.find(d => d.name === n)), N = 20000, got = {}; for (let k = 0; k < N; k++) { const p = spinPick(f, luck); got[p.d.name] = (got[p.d.name] || 0) + 1 / N; if (p.mecha) got.mecha = (got.mecha || 0) + 1 / N; } return got; },
   daily() { return dailyDef(); },
+  get evolving() { return evolving; },
+  setProgress(p) { Object.assign(progress, p); saveProgress(); buildSetup(); },
   setCaught(names) { progress.caught = names.slice(); saveProgress(); },
   skip(ms) { testClock.skip += ms; }, // test-only: fast-forward the game clock
   get progress() { return JSON.parse(JSON.stringify(progress)); },
