@@ -87,8 +87,10 @@ const FREE_SPOT = () => {
     assert.match(await page.textContent('#collLabel'), /3 of 10/);
     assert.strictEqual(await page.locator('#setup .mode').count(), 4, 'home is a menu of 4 modes');
     assert.strictEqual(await page.locator('#setup #countSeg').count(), 0, 'party setup has its own screen');
-    await page.click('#detailSeg button[data-v=normal]');
+    assert.ok(await page.isVisible('#playBtn') && await page.isVisible('#dailyHome'), 'home: Play the next level, the daily and the collection first');
+    assert.match(await page.textContent('#playTitle'), /Backyard 1/);
     await page.click('#partyBtn'); await page.waitForSelector('#party.on');
+    await page.click('#detailSeg button[data-v=normal]');
     await page.click('#countSeg button[data-v="3"]');
     for (const [i, n] of ['ANA', 'BEN', 'CY'].entries()) await page.locator('#names input').nth(i).fill(n);
     await page.click('#startBtn');
@@ -205,7 +207,7 @@ const FREE_SPOT = () => {
     // ---- Level 1: win with 3 stars ----
     await page.click('.lv[data-lv="0"]');
     await page.waitForSelector('#pass.on');
-    assert.match(await page.textContent('#passMeta'), /Level 1 · Living room · Bot: Easy/);
+    assert.match(await page.textContent('#passMeta'), /Level 1 · Living room · Computer: Easy/);
     const botCs = await page.evaluate(() => __blend.critters());
     assert.strictEqual(botCs.length, 3, 'the bot hid 3 critters');
     await page.click('#readyBtn');
@@ -222,7 +224,7 @@ const FREE_SPOT = () => {
     await page.waitForFunction(() => __blend.mode === 'result', null, { timeout: 6000 });
     await page.click('#nextBtn');
     await page.waitForSelector('#levelEnd.on');
-    assert.match(await page.textContent('#leTitle'), /beat the bot/);
+    assert.match(await page.textContent('#leTitle'), /beat the computer/);
     assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 3, '3 stars');
     assert.match(await page.textContent('#leUnlockTitle'), /New team member: Cat!/);
     assert.ok(await page.isVisible('#leNext'), 'next level button');
@@ -247,7 +249,7 @@ const FREE_SPOT = () => {
     await page.waitForSelector('#levelEnd.on');
     const lost = await page.evaluate(() => ({ p: __blend.progress, u: __blend.unlocked(), players: __blend.players }));
     assert.ok(lost.players[0].score <= lost.players[1].score, 'you lost level 2 (' + lost.players.map(p => p.score).join(' vs ') + ')');
-    assert.match(await page.textContent('#leTitle'), /bot wins/);
+    assert.match(await page.textContent('#leTitle'), /computer wins/);
     assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 0);
     assert.ok(await page.isHidden('#leUnlock'), 'no unlock on a loss');
     assert.ok(await page.isHidden('#leNext'), 'level 3 stays locked');
@@ -345,7 +347,7 @@ const FREE_SPOT = () => {
     assert.ok(odds[0].mecha > 0.02 && odds[0].mecha < 0.06, 'Mecha about 4% at luck 1');
     // maps: the beach opens after a backyard level, the house stays locked
     await page.click('#leMap'); await page.waitForSelector('#levels.on');
-    assert.strictEqual(await page.locator('.mapcard').count(), 3); assert.strictEqual(await page.locator('.mapcard.locked').count(), 1);
+    assert.strictEqual(await page.locator('#lvgrid .mapcard').count(), 3); assert.strictEqual(await page.locator('#lvgrid .mapcard.locked').count(), 1);
     assert.ok(!(await page.isDisabled('.lv[data-find="1"]')) && await page.isDisabled('.lv[data-find="2"]'), 'beach 1 open, house 1 locked');
     assert.ok(await page.isVisible('#dailyBtn'), 'daily expedition');
     // the map's uncaught Pixeleons are hidden first

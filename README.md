@@ -4,9 +4,11 @@
 
 Chameleon hide-and-seek with Pixeleons, little pixel-art critters drawn with PixelLab. Catch all 18 hiding in the Find maps, or drop white porcelain ones into a room and **paint them by hand** until they disappear.
 
-There are three ways to play: **Find critters** (solo hidden-object levels, a bit like Mystery Case Files: Ravenhearst, except the hidden things are painted to match the scene), **Vs Bot** (levels where you take turns hiding and seeking against a bot) and **Party** (pass the phone).
+There are three ways to play: **Find critters** (solo hidden-object levels, a bit like Mystery Case Files: Ravenhearst, except the hidden things are painted to match the scene), **Vs Computer** (levels where you take turns hiding and seeking against the computer) and **Party** (pass the phone).
 
 ## Play
+
+The home screen puts the adventure first: the banner, a **Play** card for your next Find level (its map, its 6 Pixeleons, and a **Maps** button for the whole adventure), the **Daily expedition**, your **Collection** and total stars, then **More modes**: Vs Computer and Party. Picture detail (for Vs Computer and Party) lives on the Party screen and the Vs Computer tab.
 
 Open `index.html` in any modern browser on a phone or a computer. It works offline: there's no server, no build step and no network requests. All rooms are built in, drawn in code as original art. There's no camera or photo upload.
 
@@ -32,7 +34,7 @@ The hidden critters are **Pixeleons**. Each map has its own 6, so there are 18 t
 
 Every Pixeleon also has a **Mecha** form (steel and gold), the rarest catch of all.
 
-**The catch spin:** finding Pixeleons doesn't catch them. Pass a level (1 star or more) and a reel spins through the Pixeleons you found; tap it to stop (it stops by itself after 6 s). It lands on one of them: Commons are the likeliest (weights 60 / 28 / 12), and **luck** lifts the Rare and Epic weights and the Mecha chance (4% × luck). Luck = difficulty (Easy 0.7, Medium 1, Hard 1.5) × stars (0.8 / 1 / 1.25) × 0.75 per hint × 0.85 per compare, and ×1.5 on the daily expedition. You can always get the Commons; the rare ones are why you come back. Repeats count up (×3) in the collection. The home screen shows your collection (uncaught ones are silhouettes), and the **Pixeleons** tab lists each map's 6 with their numbers, rarity, count and Mecha. Vs Bot and Party use your **team**: the 10 paintable Pixeleons you unlock by beating the bot.
+**The catch spin:** finding Pixeleons doesn't catch them. Pass a level (1 star or more) and a reel spins through the Pixeleons you found; tap it to stop (it stops by itself after 6 s). It lands on one of them: Commons are the likeliest (weights 60 / 28 / 12), and **luck** lifts the Rare and Epic weights and the Mecha chance (4% × luck). Luck = difficulty (Easy 0.7, Medium 1, Hard 1.5) × stars (0.8 / 1 / 1.25) × 0.75 per hint × 0.85 per compare, and ×1.5 on the daily expedition. You can always get the Commons; the rare ones are why you come back. Repeats count up (×3) in the collection. The home screen shows your collection (uncaught ones are silhouettes), and the **Pixeleons** tab lists each map's 6 with their numbers, rarity, count and Mecha. Vs Computer and Party use your **team**: the 10 paintable Pixeleons you unlock by beating the bot.
 
 Scenes:
 - **House:** one open-plan home: a living room with sofa, bookshelves and posters, a dining table, then the kitchen with stove, hood and fridge.

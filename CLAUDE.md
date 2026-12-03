@@ -9,7 +9,7 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
   - **Party (3 players):** room picker. Locked critters can't be dragged. BEN uses every paint tool and pose, and each result is asserted, including the mixed eyedropper. Every critter pixel is checked against paint × shading. CY can't see BEN's critters and times out.
   - **Seek:** shots, a miss costs a shot, zoom, finds, then the scores.
   - **Levels:**
-    - Home is a menu of 4 modes and party setup is on its own screen.
+    - Home shows Play (Backyard 1), the daily and 4 `.mode` buttons; party setup (with picture detail) is on its own screen.
     - Level 2 starts locked.
     - L1 is won with 3 stars, unlocking the cat and opening L2.
     - L2 is lost: no unlock, and L3 stays locked.
@@ -75,7 +75,8 @@ To regenerate: run `python3 tests/fixtures/make_rooms_pixellab.py /tmp/rooms` an
 
 ## Architecture
 - **Modes:**
-  - Home (`#setup`) is a menu of 4 mode cards (`.mode`: `#findBtn`, `#dexBtn`, `#levelsBtn`, `#partyBtn`), the total stars and the picture-detail option. Party setup (players, names, laps, team row `#collLabel`/`#meet`) has its own screen `#party` (mode 'partySetup').
+  - Home (`#setup`), draft A: the hero, `#playCard` (a `.mapcard` for `playNext()`: the next uncleared open level, else one without 3 stars; `#playBtn` / `#playThumb` start it, `#findBtn` "Maps" opens the Find tab), `#dailyHome` and `#dexBtn` (`.mode`), the total stars, then "More modes": `#levelsBtn` (Vs Computer, `computer` icon) and `#partyBtn` (`.mode.small` in `.modes.two`), and How to play. 4 `.mode` buttons in all. Picture detail moved to the Party screen (`#detailSeg`) and the Vs Computer tab (`#lvDetail` / `#detailSeg2`). Party setup (players, names, laps, team row `#collLabel`/`#meet`) has its own screen `#party` (mode 'partySetup').
+  - UI text says "computer" (Vs Computer, the opponent's name is Computer); code names keep "bot".
   - Party: `setup → party → passPhoto → photo (room picker) → (passHide → hide)×hiders → passSeek → seek|botSeek → reveal → result → … → final`.
   - Levels: `setup → levels → (round ×2) → levelEnd`.
   - Find: `setup → levels (Find tab: daily + map cards) → passSeek (intro) → seek → result → levelEnd (catch spin when passed)`.
