@@ -1,7 +1,12 @@
-// Find-mode hiding benchmark: node tests/bench_find.js  ->  mean hiddenness per set (targets: Easy ~0.8, Medium ~0.87, Hard ~0.96)
+// Find-mode hiding benchmark: node tests/bench_find.js  ->  mean hiddenness per set (targets: Easy ~0.70, Medium ~0.88, Hard ~0.96)
 // Try a config without editing the game: FIND_AI='{"easy":{"pick":[0.05,0.2]}}' node tests/bench_find.js
-const { chromium } = require('playwright');
 const path = require('path');
+function loadPlaywright() {
+  try { return require('playwright'); } catch (e) {}
+  const root = require('child_process').execSync('npm root -g').toString().trim();
+  return require(path.join(root, 'playwright'));
+}
+const { chromium } = loadPlaywright();
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
