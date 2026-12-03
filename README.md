@@ -68,7 +68,7 @@ House, Backyard and Beach are PixelLab pixel art (`tests/fixtures/make_scenes_pi
 - **Help costs luck:** Hint (recharges every 20 s, circles the area around one critter) costs 25% luck; Compare (hold to see the scene without the critters, up to 3 s; Easy 3 uses, Medium 2, Hard 1) costs 15%.
 - **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
 - **Phones, tablets and desktops:** the scene always fills the play area. The menus are built for every size: on wide screens the title screen puts the banner and the next level side by side with the four tiles in a row, the World map shows all 4 maps side by side, and the Party lobby puts the players in a row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
-- **A miss** uses a shot and shows a small X; there's no screen shake.
+- **A miss** costs a life (the red heart and number at the top, which shakes and blinks on the last two) and shows a small X; there's no screen shake.
 - **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares. Your best stars are kept.
 
 ## Levels (vs the bot)
@@ -101,7 +101,7 @@ Hiders can use any critter unlocked in Levels. Other hiders' critters are invisi
   - **Pose:** Rotate, Flip and size S/M/L.
 - **Fair by design:** every critter has a faint light edge, a faint shade and a light drop shadow that paint can't remove.
 - **Seek:**
-  - You get 30 s and shots = number of critters + 3. A tap that misses uses a shot, and hits are free.
+  - You get 30 s and lives = number of critters + 3. A tap that misses costs a life, and hits are free.
   - Pinch or the mouse wheel zooms up to 4x, **Zoom in** jumps to 2.5x; drag to look around.
   - The strip at the top shows what's hidden.
   - At the end, every critter gets an outline.

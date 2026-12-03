@@ -177,11 +177,13 @@ const FREE_SPOT = () => {
     await page.click('#readyBtn');
     assert.strictEqual(await page.locator('#targets .tg').count(), 3);
     assert.strictEqual(await page.evaluate(() => __blend.shots), 6);
+    assert.ok(await page.isVisible('#lives svg.heart') && (await page.textContent('#livesN')) === '6', 'lives show as a heart and a number');
     await page.waitForTimeout(100);
     v = await page.evaluate(VERIFY); assert.deepStrictEqual(v.bad, []);
     const free = await page.evaluate(FREE_SPOT);
     await clickImage(page, free[0], free[1]);
     assert.strictEqual(await page.evaluate(() => __blend.shots), 5, 'a miss uses a shot');
+    assert.strictEqual(await page.textContent('#livesN'), '5', 'a miss costs a life');
     await page.click('#zoomBtn');
     assert.strictEqual(await page.evaluate(() => __blend.zoom), 2.5);
     await page.click('#zoomBtn');

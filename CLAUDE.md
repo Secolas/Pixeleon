@@ -7,7 +7,7 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
 - `tests/smoke.js`: Playwright smoke test at 390x844 (plus one desktop run at 1440x900). It uses `__blend.skip(ms)` to fast-forward timers. It covers:
   - **Removed features stay gone:** no file inputs, camera or selfie UI.
   - **Party (3 players):** room picker. Locked critters can't be dragged. BEN uses every paint tool and pose, and each result is asserted, including the mixed eyedropper. Every critter pixel is checked against paint × shading. CY can't see BEN's critters and times out.
-  - **Seek:** shots, a miss costs a shot, zoom, finds, then the scores.
+  - **Seek:** shots, the lives heart shows the count and a miss costs one, zoom, finds, then the scores.
   - **Levels:**
     - Home shows Play (Backyard 1), the daily and 4 `.mode` buttons; party setup (with picture detail) is on its own screen.
     - Level 2 starts locked.
@@ -82,7 +82,7 @@ The Forest was made without PixelLab (the account ran out). Replace these, then 
     - backyard: a leaf gust every `GUST_CYCLE` 6 s (first at 3 s) for `GUST_MS` 2.6 s, up to 1100 × power leaves over the whole scene.
     - forest: fog, `fog` = (0.35 + 0.65 × a `FOG_CYCLE` 7 s wave, peaks at 3.5 s) × (0.7 + 0.3 × elapsed share) × power. `fogImage` draws soft sine-noise clouds (2k-px cells, 8 alpha steps) into the small `fogCv`, redrawn every 80 ms and scaled up crisp.
     - `__blend.hazard()` returns `{kind, dark, gust, fog?}`.
-- **Seek:** `SEEK_MS` 30 s (Find uses `round.seekMs`), shots = critters + `EXTRA_SHOTS` (3), and only misses cost a shot. Hit pad = 2 × k.
+- **Seek:** `SEEK_MS` 30 s (Find uses `round.seekMs`), shots = critters + `EXTRA_SHOTS` (3) (Find: `n + extra`), and only misses cost a shot. UI text calls them **lives**: `showLives()` puts `#lives` (a pixel heart `HEART_ROWS` / `heartSvg()` in the star style, red body, and `#livesN`) at the end of the seek status line; it shakes on a miss (`.hit`) and blinks at 2 or fewer (`.low`), and `setView` hides it outside seek. Hit pad = 2 × k.
 - **Score:** hiders get 2 per survivor. The seeker gets found + floor(msLeft/5000) when everything is found.
 
 ## Architecture

@@ -407,6 +407,16 @@
   .timer.low .walker { animation-duration:.4s; }
   #play.full .timer { margin-top:6px; } #play.full .walker { display:none; }
   @media (prefers-reduced-motion: reduce) { .walker { animation:none; } }
+  /* lives: a heart and the misses left; it shakes on a miss and blinks on the last two */
+  .lives { display:inline-flex; align-items:center; gap:4px; margin-left:10px; vertical-align:-3px; color:#fff; }
+  .lives i { display:flex; }
+  .lives svg.heart { width:22px; height:20px; filter:drop-shadow(1px 1px 0 #000); }
+  .lives b { font-weight:400; font-size:22px; line-height:1; text-shadow:2px 2px 0 #000; }
+  .lives.hit { animation:lifehit .36s steps(4) 1; }
+  @keyframes lifehit { 25% { transform:translateX(-3px); } 50% { transform:translateX(3px); } 75% { transform:translateX(-2px); } }
+  .lives.low svg.heart { animation:lifelow .7s steps(1) infinite; }
+  @keyframes lifelow { 50% { opacity:.25; } }
+  @media (prefers-reduced-motion: reduce) { .lives.hit, .lives.low svg.heart { animation:none; } }
   .hidden { display:none !important; }
   input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 </style>
@@ -443,8 +453,8 @@
         <summary><i data-ico="play"></i>How to play</summary>
         <ul>
           <li><b>Hide:</b> drag Pixeleons onto the room. They start pure white. Paint them with the brush, fill and eraser, and use <i>Pick</i> to grab colours from the room. Rotate, flip and resize to pose them.</li>
-          <li><b>Seek:</b> 30 seconds and a few shots. Each tap that misses uses a shot. Look for faint edges and shadows.</li>
-          <li><b>Find Pixeleons:</b> the Pixeleons are already hidden in a big scene. Drag (or use the map strip) to look around, and find them all before time or shots run out. 3 sets: Easy, Medium, Hard.</li>
+          <li><b>Seek:</b> 30 seconds and a few lives (the heart at the top). Each tap that misses costs a life. Look for faint edges and shadows.</li>
+          <li><b>Find Pixeleons:</b> the Pixeleons are already hidden in a big scene. Drag (or use the map strip) to look around, and find them all before time or lives run out. 3 sets: Easy, Medium, Hard.</li>
           <li><b>Vs Computer:</b> each level is one seek and one hide against the computer. Beat its score to win, earn up to 3 stars, open the next level and unlock new Pixeleons.</li>
           <li><b>Party:</b> one player seeks and picks the room, and everyone else hides in it. Hiders get 2 points per Pixeleon that survives; the seeker gets 1 per find plus a time bonus for finding everything.</li>
         </ul>
@@ -558,7 +568,7 @@
 </section>
 
 <section id="play" class="screen dark">
-  <div class="top"><div class="t1" id="t1"></div><div class="t2" id="t2"></div></div>
+  <div class="top"><div class="t1" id="t1"></div><div class="t2"><span id="t2"></span><span class="lives hidden" id="lives" aria-label="Lives"><i id="livesIco"></i><b id="livesN"></b></span></div></div>
   <div class="timer hidden" id="timer"><i id="timerFill"></i><span class="walker" id="walker" aria-hidden="true"></span></div>
   <div class="targets hidden" id="targets"></div>
   <div class="minimap hidden" id="minimap"><canvas id="miniCv" width="200" height="44"></canvas></div>
@@ -690,6 +700,9 @@ const STAR_ROWS = ['.....o.....', '....oho....', '....ogo....', 'oooohggoooo', '
 const starSvg = on => pxSvg(STAR_ROWS, 'star' + (on ? '' : ' off'), on ? { o: 'var(--ink)', g: 'var(--gold)', h: '#ffd75e', d: '#b07a00' } : { o: 'var(--muted)', g: 'var(--soft)', h: 'var(--soft)', d: 'var(--soft)' });
 const starsHTML = (n, of = 3) => Array.from({ length: of }, (_, i) => starSvg(i < n)).join('');
 const LOCK_SVG = icon('lock', 'lock');
+// a life (11x10): ink outline, red body, a light spot, a darker bottom, like the star
+const HEART_ROWS = ['.ooo...ooo.', 'ohhro.orrro', 'ohrrrorrrro', 'orrrrrrrrdo', 'orrrrrrrrdo', '.orrrrrrdo.', '..orrrrdo..', '...orrdo...', '....odo....', '.....o.....'];
+const heartSvg = () => pxSvg(HEART_ROWS, 'heart', { o: 'var(--ink)', r: '#e0483e', h: '#ffb3a6', d: '#a82c28' });
 
 // ---------- critters (static silhouettes, painted by the hider) ----------
 const SPECIES_DEFS = [ // PixelLab 32x32 sprites (tests/fixtures/make_critters_pixellab.py OUT 32): rows o/b/e + a 4-step tone map. 0-9 = the team, 10-17 = the rest of the Pixeleons, 18-23 = the Forest's (hand-drawn for now)
@@ -1384,8 +1397,7 @@ function toPass(kind) {
   $('passInfo').textContent =
     kind === 'photo' ? 'You seek this round. First pick the room everyone will hide in' + (nextHider !== undefined ? ', then pass the phone to ' + pname(nextHider) + '.' : '.')
     : kind === 'hide' ? 'Hide ' + round.per + (round.per === 1 ? ' Pixeleon' : ' Pixeleons') + ' and paint ' + (round.per === 1 ? 'it' : 'them') + ' to match the room. You have ' + fmt(round.ms) + '.' + (game.vsBot ? '' : ' Don\'t let ' + pname(round.seeker) + ' see.')
-    : 'Find ' + round.critters.length + ' hidden Pixeleons in 30 seconds. You have ' + round.critters.length + EXTRA_SHOTS + ' shots: every tap that misses uses one.';
-  if (kind === 'seek') $('passInfo').textContent = 'Find ' + round.critters.length + ' hidden Pixeleons in 30 seconds. You have ' + (round.critters.length + EXTRA_SHOTS) + ' shots: every tap that misses uses one.';
+    : 'Find ' + round.critters.length + ' hidden Pixeleons in 30 seconds. You have ' + (round.critters.length + EXTRA_SHOTS) + ' lives (the heart at the top): every tap that misses costs one.';
   scoreTable($('passScores')); $('passScores').closest('.card').classList.remove('hidden');
   show('pass');
 }
@@ -1395,6 +1407,13 @@ function toPass(kind) {
 function walkTo(p) {
   $('timerFill').style.width = p + '%';
   $('walker').style.left = `calc(${p}% - ${(p * 0.3).toFixed(1)}px)`;
+}
+// the lives (shots left; only a miss costs one), shown as a heart and a number in the seek bar
+function showLives() {
+  if (!$('livesIco').firstChild) $('livesIco').innerHTML = heartSvg();
+  const n = round.shots; $('lives').classList.remove('hidden');
+  if ($('livesN').textContent !== String(n)) $('livesN').textContent = n;
+  $('lives').classList.toggle('low', n <= 2); $('lives').setAttribute('aria-label', n + (n === 1 ? ' life' : ' lives') + ' left');
 }
 function setView(v) {
   if (v !== 'seek') $('coach').classList.add('hidden');
@@ -1408,7 +1427,7 @@ function setView(v) {
   $('seekBar').classList.toggle('hidden', v !== 'seek');
   $('targets').classList.toggle('hidden', v !== 'seek');
   $('timer').classList.toggle('hidden', v === 'photo');
-  if (v !== 'seek') { $('botCursor').style.display = 'none'; if (round) round.z = 1; $('minimap').classList.add('hidden'); $('fsBtn').classList.add('hidden'); if ($('play').classList.contains('full')) setFull(false); }
+  if (v !== 'seek') { $('lives').classList.add('hidden'); $('botCursor').style.display = 'none'; if (round) round.z = 1; $('minimap').classList.add('hidden'); $('fsBtn').classList.add('hidden'); if ($('play').classList.contains('full')) setFull(false); }
   if (round) round.view = v;
   fit();
 }
@@ -1766,7 +1785,7 @@ let tut = null; // the first Find level's coach: look → tap → nice → done
 const COACH = {
   look: ['drag', 'Drag to look around. The yard is wider than your screen.'],
   tap: ['top', 'The Pixeleons in the bar up top are hiding here, painted to match. Spot one? Tap it!'],
-  nice: ['nice', 'Got one! Now find the rest. A miss costs a shot.'],
+  nice: ['nice', 'Got one! Now find the rest. A miss costs a life.'],
 };
 function tutGo(step) {
   if (!tut) return; tut.step = step; tut.t = clock; tut.zx = round.zx || 0;
@@ -1830,7 +1849,8 @@ function timeLeft() { return Math.max(0, (round.seekMs || SEEK_MS) - (clock - ro
 function foundCount() { return round.critters.filter(c => c.found).length; }
 function updateSeekUI() {
   const left = round.endLeft !== undefined ? round.endLeft : timeLeft();
-  $('t2').textContent = 'Found ' + foundCount() + ' of ' + round.critters.length + ' · ' + round.shots + (round.shots === 1 ? ' shot' : ' shots') + ' · ' + (left / 1000).toFixed(1) + ' s';
+  $('t2').textContent = 'Found ' + foundCount() + ' of ' + round.critters.length + ' · ' + (left / 1000).toFixed(1) + ' s';
+  showLives();
   walkTo(left / (round.seekMs || SEEK_MS) * 100);
   $('timer').classList.toggle('low', left <= 5000);
   if (game.kind === 'find') {
@@ -1878,7 +1898,7 @@ function seekTap(ix, iy, cx, cy) {
     if (foundCount() === round.critters.length) endSeek(true);
   } else {
     round.shots--; round.misses = (round.misses || 0) + 1;
-    sfx.shot(); vibrate(20);
+    sfx.shot(); vibrate(20); showLives(); const lv = $('lives'); lv.classList.remove('hit'); void lv.offsetWidth; lv.classList.add('hit');
     floatText('Miss', cx, cy);
     fx.push({ type: 'miss', x: ix, y: iy, t: 0, life: 14 });
     if (round.shots <= 0) endSeek(false);
@@ -1906,7 +1926,7 @@ function showResult() {
   if (game.kind === 'find') {
     const r = round.res;
     $('result').innerHTML = '<div class="big">' + (r.found === r.total ? 'You found all ' + r.total + '!' : 'You found ' + r.found + ' of ' + r.total) + '</div>' +
-      '<div class="line"><span>Time left</span><b>' + (round.endLeft / 1000).toFixed(1) + ' s</b></div><div class="line"><span>Missed shots</span><b>' + (round.misses || 0) + '</b></div><div class="line"><span>Hints used</span><b>' + (round.hints || 0) + '</b></div><div class="line"><span>Compares used</span><b>' + (round.compares || 0) + '</b></div>';
+      '<div class="line"><span>Time left</span><b>' + (round.endLeft / 1000).toFixed(1) + ' s</b></div><div class="line"><span>Misses</span><b>' + (round.misses || 0) + '</b></div><div class="line"><span>Hints used</span><b>' + (round.hints || 0) + '</b></div><div class="line"><span>Compares used</span><b>' + (round.compares || 0) + '</b></div>';
     $('result').classList.remove('hidden'); $('nextBtn').classList.remove('hidden'); $('nextBtn').textContent = 'See stars';
     return;
   }
@@ -2066,8 +2086,8 @@ function findIntro() {
   $('passName').textContent = sceneLabel(F.scene, F.tint);
   const fresh = round.critters.filter(c => !isCaught(dexOf(c.sp))).length;
   $('passRole').textContent = F.n + ' Pixeleons hidden' + (fresh ? ' · ' + fresh + ' new' : '');
-  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Pass to spin for one of the Pixeleons you found: harder levels and more stars mean more luck. Hint and Compare cost luck.' + (matchMedia('(pointer:fine)').matches ? ' Keys: arrows look around, + and − zoom, F full screen, H hint, hold C to compare.' : '');
-  if (tutorial()) $('passInfo').textContent = 'Pixeleons hide by painting themselves to match the yard. Find them before the time runs out, then spin to catch one!';
+  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' lives (the heart at the top): every tap that misses costs one. Pass to spin for one of the Pixeleons you found: harder levels and more stars mean more luck. Hint and Compare cost luck.' + (matchMedia('(pointer:fine)').matches ? ' Keys: arrows look around, + and − zoom, F full screen, H hint, hold C to compare.' : '');
+  if (tutorial()) $('passInfo').textContent = 'Pixeleons hide by painting themselves to match the yard. Find them before the time runs out, then spin to catch one! A tap that misses costs a life (the heart at the top).';
   $('passScores').closest('.card').classList.add('hidden');
   show('pass');
 }
