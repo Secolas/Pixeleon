@@ -8,14 +8,15 @@ There are three ways to play: **Find critters** (solo hidden-object levels, a bi
 
 ## Play
 
-The home screen puts the adventure first: the banner, a **Play** card for your next Find level (its map, its 6 Pixeleons, and a **Maps** button for the whole adventure), the **Daily expedition**, your **Collection** and total stars, then **More modes**: Vs Computer and Party. Picture detail (for Vs Computer and Party) lives on the Party screen and the Vs Computer tab.
+The menus look like a game's: each sits on a dimmed scene, with big pixel titles and buttons. The title screen shows your stars and catches at the top, the banner, your **next level** (its name, difficulty, hazard and 6 Pixeleons) with a big **PLAY** button and **World map**, then four picture tiles: **Daily expedition**, **Pixeleons**, **Vs Computer** and **Party**. The **World map** shows each map as a tall card with its scene behind a trail of its 5 levels (swipe between maps on a phone; all 4 side by side on a desktop). The **Party** lobby has a card per player (P1 seeks first), and picture detail lives there and on the Vs Computer tab. Menus have a **Home** button at the top left.
 
 Open `index.html` in any modern browser on a phone or a computer. It works offline: there's no server, no build step and no network requests. All rooms are built in, drawn in code as original art. There's no camera or photo upload.
 
 ### As an app
 
 - **Install:** served over https (e.g. https://pixeleon.vercel.app), the game is an installable web app: `manifest.webmanifest` (full screen, the chameleon icon in `icons/`, made by `tests/fixtures/make_icons.py`) and `sw.js`, an offline cache, so after one visit it starts with no network. Bump `VERSION` in `sw.js` when you ship, so old caches are dropped.
-- **Settings** (the gear on the home screen): Sound, Vibration, Reduce flashing (House power cuts fade in instead of blinking), Reset progress (tap twice), the version, credits and a privacy summary linking to `privacy.html`.
+- **Settings** (the gear on the title screen, a pop-up over it): Sound, Vibration, Reduce flashing (House power cuts fade in instead of blinking), the **sync code**, Reset progress (tap twice), the version, credits and a privacy summary linking to `privacy.html`.
+- **Sync code** (no login, no server): Settings shows your whole save as a short code like `PX-044G-P000-…`. Copy or share it, then paste it into Settings on your other phone or computer and tap **Load code**. Codes **merge**: each level keeps its best stars and both sides' catches are joined, so loading an older code never loses anything. Do the same the other way to bring both devices level. A checksum refuses mistyped codes, and O/0 and I/L mix-ups are forgiven.
 - **Back button** (Android or the browser): closes settings, leaves full screen, finishes painting, goes from a menu to home, and mid-game asks "Leave game?" first. On the home screen, press back twice to exit.
 - **Privacy:** no personal data, accounts, ads or tracking; everything is saved on the device. `privacy.html` is the policy to link from the Play Store listing.
 
@@ -64,7 +65,7 @@ House, Backyard and Beach are PixelLab pixel art (`tests/fixtures/make_scenes_pi
 - **Every level is fixed:** with the same collection, the same critters always sit in the same spots.
 - **Help costs luck:** Hint (recharges every 20 s, circles the area around one critter) costs 25% luck; Compare (hold to see the scene without the critters, up to 3 s; Easy 3 uses, Medium 2, Hard 1) costs 15%.
 - **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
-- **Phones, tablets and desktops:** the scene always fills the play area. On tablets and desktops the menus are a size bigger, and on wide screens the home screen splits into two columns, the maps sit two by two and each map's Pixeleons fill one row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
+- **Phones, tablets and desktops:** the scene always fills the play area. The menus are built for every size: on wide screens the title screen puts the banner and the next level side by side with the four tiles in a row, the World map shows all 4 maps side by side, and the Party lobby puts the players in a row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
 - **A miss** uses a shot and shows a small X; there's no screen shake.
 - **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares. Your best stars are kept.
 

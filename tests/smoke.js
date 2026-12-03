@@ -465,6 +465,28 @@ const FREE_SPOT = () => {
     assert.strictEqual(await page.evaluate(() => __blend.progress.caught.length), 1, 'the first tap only asks');
     await page.click('#resetBtn');
     assert.ok(await page.evaluate(() => __blend.progress.caught.length === 0 && __blend.progress.find.every(v => !v)), 'the second tap resets progress');
+    assert.ok(await page.isVisible('#setup.on') && await page.isVisible('#settings.on'), 'settings is a pop-up over home');
+
+    // sync code: copy a save to another device, where it merges (best of both, nothing lost)
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: [3, 2, 1, 0, 0, 0, 0, 0, 0], find: [3, 3, 2, 1].concat(Array(16).fill(0)), caught: ['frog', 'crab'], mecha: ['crab'], count: { frog: 4, crab: 1 }, daily: '2026-11-30' })));
+    await page.reload(); await page.click('#setBtn'); await page.waitForSelector('#settings.on');
+    const code = (await page.textContent('#syncCode')).trim();
+    assert.match(code, /^PX(-[0-9A-HJKMNP-TV-Z]{1,4})+$/, 'code is grouped Crockford base32');
+    assert.ok(code.length < 60, 'code is short: ' + code.length);
+    await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: [1, 3, 0, 0, 0, 0, 0, 0, 0], find: Array(20).fill(0), caught: ['cat'], count: { cat: 2 }, daily: '2026-12-01' })));
+    await page.reload(); await page.click('#setBtn'); await page.waitForSelector('#settings.on');
+    await page.fill('#syncIn', code.toLowerCase().replace(/-/g, ' ').replace(/0/g, 'o')); await page.click('#syncLoad');
+    assert.match(await page.textContent('#toast'), /Synced: \+2 Pixeleons/);
+    const merged = await page.evaluate(() => __blend.progress);
+    assert.deepStrictEqual(merged.stars.slice(0, 3), [3, 3, 1], 'stars take the best of both');
+    assert.deepStrictEqual(merged.find.slice(0, 5), [3, 3, 2, 1, 0]);
+    assert.deepStrictEqual([...merged.caught].sort(), ['cat', 'crab', 'frog'], 'catches are joined');
+    assert.deepStrictEqual([merged.mecha, merged.count.frog, merged.count.cat, merged.daily], [['crab'], 4, 2, '2026-12-01']);
+    const bad = code.slice(0, -1) + (code.endsWith('A') ? 'B' : 'A');
+    assert.strictEqual(await page.evaluate(c => __blend.loadCode(c), bad), null, 'a mistyped code is refused');
+    assert.match(await page.textContent('#toast'), /doesn't look right/);
+    assert.strictEqual(await page.evaluate(() => __blend.loadCode(__blend.syncCode()).caught), 0, 'loading your own code adds nothing');
+    await page.click('#setClose'); assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'the X closes settings');
 
     // the collection: home row and the Pixeleons tab (caught = coloured, the rest are ??? silhouettes)
     await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(20).fill(0), caught: ['frog', 'crab', 'cat'] })));
@@ -479,7 +501,7 @@ const FREE_SPOT = () => {
     const dp = await newPage({ viewport: { width: 1440, height: 900 } });
     await dp.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(20).fill(1) })));
     await dp.reload(); await dp.click('#findBtn'); await dp.waitForSelector('#levels.on');
-    assert.strictEqual(await dp.evaluate(() => getComputedStyle(document.querySelector('.maps')).gridTemplateColumns.split(' ').length), 2, 'maps two by two on a desktop');
+    assert.strictEqual(await dp.evaluate(() => getComputedStyle(document.querySelector('.regions')).gridTemplateColumns.split(' ').length), 4, 'the 4 maps side by side on a desktop');
     await dp.click('.lv[data-find="15"]'); await dp.waitForSelector('#readyBtn:visible', { timeout: 20000 });
     assert.match(await dp.textContent('#passInfo'), /hold C to compare/);
     await dp.click('#readyBtn'); await dp.waitForTimeout(200);
@@ -503,7 +525,7 @@ const FREE_SPOT = () => {
     console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 4 maps (beach opens, house and forest locked), daily, collection row + tab 3 of 24');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts, forest fog waves');
     console.log('      app: settings (sound, vibration, reduce flashing, reset), back button (settings, full screen, leave game, exit), manifest + icons + offline worker + privacy page');
-    console.log('      desktop: scene fills the stage, maps two by two, keys pan, zoom and compare');
+    console.log('      desktop: scene fills the stage, 4 maps in a row, keys pan, zoom and compare');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {
     console.error('FAIL ', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | '));
