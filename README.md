@@ -57,6 +57,7 @@ House, Backyard and Beach are PixelLab pixel art (`tests/fixtures/make_scenes_pi
 - **Every level is fixed:** with the same collection, the same critters always sit in the same spots.
 - **Help costs luck:** Hint (recharges every 20 s, circles the area around one critter) costs 25% luck; Compare (hold to see the scene without the critters, up to 3 s; Easy 3 uses, Medium 2, Hard 1) costs 15%.
 - **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
+- **Phones, tablets and desktops:** the scene always fills the play area. On tablets and desktops the menus are a size bigger, and on wide screens the home screen splits into two columns, the maps sit two by two and each map's Pixeleons fill one row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
 - **A miss** uses a shot and shows a small X; there's no screen shake.
 - **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares. Your best stars are kept.
 

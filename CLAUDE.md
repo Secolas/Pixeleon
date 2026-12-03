@@ -4,7 +4,7 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
 
 ## Files
 - `index.html`: the whole game. The first `<script>` holds `window.BLEND_ROOMS = [{id, name, src}]`: the 6 built-in rooms as base64 PNGs, plus 4 wide Find scenes (`scene_house`, `scene_backyard`, `scene_beach`, `scene_forest`) as base64 PNGs (one very long line, so don't edit it by hand; regenerate it instead). The second `<script>` is the game. There are no frameworks and no external requests.
-- `tests/smoke.js`: Playwright smoke test at 390x844. It uses `__blend.skip(ms)` to fast-forward timers. It covers:
+- `tests/smoke.js`: Playwright smoke test at 390x844 (plus one desktop run at 1440x900). It uses `__blend.skip(ms)` to fast-forward timers. It covers:
   - **Removed features stay gone:** no file inputs, camera or selfie UI.
   - **Party (3 players):** room picker. Locked critters can't be dragged. BEN uses every paint tool and pose, and each result is asserted, including the mixed eyedropper. Every critter pixel is checked against paint × shading. CY can't see BEN's critters and times out.
   - **Seek:** shots, a miss costs a shot, zoom, finds, then the scores.
@@ -26,6 +26,7 @@ Formerly "Blend In". The storage keys (`blendIn.v5`, `blendIn.progress`) and the
     - The Easy critters' hiddenness is ≥ 0.6.
     - The 4 finds are all from the backyard roster, with no repeats; rarities are 3/2/1 per map. The collection row and tab show 3 of 24 for a saved `caught`.
   - **Hazards:** the beach gets darker, the house lights go out just before 5 s (the test skips to 4.7 s measured from `timeLeft`) and come back, a backyard gust starts after 3 s, and with the house cleared Forest 1 opens and its fog is thicker (and the scene brighter) at 3.5 s than at the start.
+  - **Desktop (1440x900):** the maps are two by two; in Forest 1 the intro mentions the keys, the scene covers the stage, the target bar is at most 960 px wide, the right arrow pans, + zooms, 0 resets, holding C compares (one of 3 Easy uses) and letting go stops.
   - **Always:** no page errors and no external requests.
 - `tests/bench_find.js`: the Find hiding benchmark. It loads all 20 Find levels and prints the hiddenness per set. `FIND_AI='{"hard":{...}}'` in the environment overrides the config without editing the game.
 - `tests/screenshots.js`: writes `tests/shots/`.
@@ -92,7 +93,7 @@ The Forest was made without PixelLab (the account ran out). Replace these, then 
 - **Geometry:** `orient` / `unorient` / `dims` / `eachPixel` / `idxAt`.
 - **Paint view:** `#zoom` crops `round.reg` from `#cv`. `paintAt`: brush/big/erase while dragging, fill = a 4-way flood, pick = `mixAt` (a 3x3 average).
 - **Fairness:** `shadeGrid` gives the light/shade factors and shadow cells, `SHADE[detail]` sets their strength, and `drawCritter` applies them. `outline()` draws the reveal outlines.
-- **View:** `fit()` sets `view.base`. A wide scene fills the height, and anything else fits the screen. `applyZoom()` sizes `#cv`, clamps `round.zx/zy` and translates it. `zoomTo(z)` keeps the centre where it is.
+- **View:** `fit()` sets `view.base`. A wide scene (aspect > 1.6) covers the stage (phones: the height, wide screens: the width too, panning both ways via `pannable()`); a room fits the screen, snapped to a whole number of pixels when that costs ≤ 15%. `applyZoom()` sizes `#cv`, clamps `round.zx/zy` and translates it. `zoomTo(z)` keeps the centre where it is.
   - The map strip (`#minimap`, `buildMinimap` / `drawMinimap` / `miniJump`) shows only when the scene is wider than the screen.
 - **Seeker tools:** taps fire on pointer up. A drag pans whenever `pannable()` (a wide scene or zoomed in). Two pointers on `#cv` (`ptrs`, `pinch`) zoom between 1 and `ZOOM_MAX` (4), keeping the scene point under the fingers; a pinch never fires a shot. The wheel on `#stage` zooms around the pointer, and `#zoomBtn` toggles 2.5x. A miss is a small X, a 20 ms buzz and no shake. There's no peek, on purpose.
 - **Full screen:** `#fsBtn` (bottom right of the stage, seek only) calls `setFull(on)`, which toggles `#play.full` (hides targets, map strip, seek bar and title) and the browser Fullscreen API where there is one (not on iPhone). `endSeek`, `setView` and `goMenu` leave it. `__blend.full`, `__blend.setCaught(names)`.
@@ -107,6 +108,11 @@ The Forest was made without PixelLab (the account ran out). Replace these, then 
 
 ## Main menu
 `#menuBtn` is fixed top right on every screen except setup. One tap on final/levels/levelEnd, and two taps (within 2.5 s) mid-game. `goMenu()` resets the game.
+
+## Screen sizes
+- Phones are the base layout. `@media (min-width:700px) and (min-height:560px)`: `.pad` is drawn at `zoom:1.2`, and the play bars (`.timer`, `.targets`, `.minimap`, `.bottom > *`) are centred at most 960 px wide.
+- `@media (min-width:1100px) and (min-height:700px)`: `#setup` / `#levels` `.pad` up to 900 px; home is a 2-column grid (hero and `#playCard` left, the rest right); `.maps` is 2 columns (the daily spans both); `.lvgrid.dex` shows 6 per row.
+- Mouse: `#cv` has a crosshair cursor (`.grab` while dragging). Keys in seek (`keydown` on `document`, ignored in inputs or with Ctrl/Cmd/Alt): arrows/WASD `panBy` 15% of the stage, `+`/`=`/`-` zoom ×1.25, `0` resets, `Z` the zoom button, `F` `setFull`, `H` hint, hold `C` `startCompare` / `stopCompare`. The intro and seek hint mention them when `(pointer:fine)`. Hook: `__blend.pan()` = `{zx, zy, z}`.
 
 ## Style
 Pixel-art theme with few colours: warm paper background (`--bg`, `--card`, `--soft`), dark ink (`--ink`) for text, frames and the main buttons, one chameleon-green accent (`--accent`), and gold stars (`--gold`).

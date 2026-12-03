@@ -183,6 +183,27 @@
   .rar.r1 { background:var(--r1); } .rar.r2 { background:var(--r2); } .rar.mecha { background:var(--ink); color:var(--gold); }
   .mapcard { position:relative; margin:0 var(--px) 20px; padding:8px; background:var(--card); box-shadow:var(--frame); }
   .mapcard canvas.mapthumb { width:100%; display:block; image-rendering:pixelated; }
+  /* ---------- tablets and desktops: everything a size up, the play bars kept to a readable width ---------- */
+  @media (pointer:fine) { #cv { cursor:crosshair; } #cv.grab { cursor:grabbing; } }
+  @media (min-width:700px) and (min-height:560px) {
+    .pad { zoom:1.2; }
+    .timer, .targets, .minimap { align-self:center; width:min(960px, calc(100% - 30px)); margin-left:0; margin-right:0; box-sizing:border-box; }
+    .bottom > * { max-width:960px; margin-left:auto; margin-right:auto; }
+    .top { padding-left:max(14px, calc(50% - 480px)); }
+  }
+  @media (min-width:1100px) and (min-height:700px) {
+    #setup .pad, #levels .pad { max-width:900px; }
+    /* home: banner and the next level on the left, everything else on the right */
+    #setup .pad { display:grid; grid-template-columns:1fr 1fr; column-gap:22px; align-content:start; }
+    #setup .pad > * { grid-column:2; }
+    #setup .pad > .hero { grid-column:1; grid-row:1; }
+    #setup .pad > #playCard { grid-column:1; grid-row:2 / span 6; align-self:start; }
+    #setup .pad > .modes:not(.two) { margin-top:42px; }
+    /* maps two by two, and each map's 6 Pixeleons in one row */
+    .maps { display:grid; grid-template-columns:1fr 1fr; column-gap:0; align-items:start; }
+    .maps > .mode { grid-column:1 / -1; }
+    .lvgrid.dex { grid-template-columns:repeat(6,1fr); gap:10px; }
+  }
   .mapcard .mh { display:flex; justify-content:space-between; align-items:baseline; margin:6px 2px 0; }
   .mapcard .mh b { font-size:27px; }
   .mapcard .mh span { font-size:18px; color:var(--muted); }
@@ -1231,19 +1252,19 @@ cv.addEventListener('pointermove', e => {
   if (!seekPtr || e.pointerId !== seekPtr.id) return;
   const dx = e.clientX - seekPtr.x, dy = e.clientY - seekPtr.y;
   if (Math.abs(dx) + Math.abs(dy) > 8) seekPtr.moved = true;
-  if (seekPtr.moved && pannable()) { round.zx = seekPtr.tx + dx; round.zy = seekPtr.ty + dy; applyZoom(); }
+  if (seekPtr.moved && pannable()) { round.zx = seekPtr.tx + dx; round.zy = seekPtr.ty + dy; applyZoom(); cv.classList.add('grab'); }
 });
 cv.addEventListener('pointerup', e => {
   ptrs.delete(e.pointerId);
   if (pinch) { if (!ptrs.size) pinch = null; return; }
   if (!seekPtr || e.pointerId !== seekPtr.id) return;
-  const moved = seekPtr.moved; seekPtr = null;
+  const moved = seekPtr.moved; seekPtr = null; cv.classList.remove('grab');
   if (mode === 'seek' && !moved) { const p = toImage(e.clientX, e.clientY); seekTap(p.x, p.y, e.clientX, e.clientY); }
 });
 cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); if (!ptrs.size) pinch = null; seekPtr = null; });
 // ---------- the view: the picture fits the screen; wide scenes fit the height and scroll sideways ----------
 const view = { base: 1 };
-function pannable() { return cv.width * view.base * (round.z || 1) > $('stage').clientWidth + 1 || (round.z || 1) > 1; }
+function pannable() { const st = $('stage'), s = view.base * (round.z || 1); return cv.width * s > st.clientWidth + 1 || cv.height * s > st.clientHeight + 1 || (round.z || 1) > 1; }
 function applyZoom() {
   if (!round || !round.img) return;
   const st = $('stage'), aw = st.clientWidth, ah = st.clientHeight, s = view.base * (round.z || 1);
@@ -1279,6 +1300,23 @@ function setFull(on) {
 }
 $('fsBtn').addEventListener('click', () => { if (mode === 'seek') setFull(!$('play').classList.contains('full')); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('play').classList.contains('full')) setFull(false); });
+// keyboard (desktop, tablets with a keyboard): arrows / WASD look around, + and - zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare
+function panBy(dx, dy) { if (!round || !round.img || !pannable()) return; round.zx -= dx; round.zy -= dy; applyZoom(); }
+document.addEventListener('keydown', e => {
+  if (mode !== 'seek' || !round || !round.img || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
+  const st = $('stage'), step = Math.round(st.clientWidth * 0.15), k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const act = {
+    ArrowLeft: () => panBy(-step, 0), a: () => panBy(-step, 0), ArrowRight: () => panBy(step, 0), d: () => panBy(step, 0),
+    ArrowUp: () => panBy(0, -step), w: () => panBy(0, -step), ArrowDown: () => panBy(0, step), s: () => panBy(0, step),
+    '+': () => zoomTo(clamp((round.z || 1) * 1.25, 1, ZOOM_MAX)), '=': () => zoomTo(clamp((round.z || 1) * 1.25, 1, ZOOM_MAX)),
+    '-': () => zoomTo(clamp((round.z || 1) / 1.25, 1, ZOOM_MAX)), '0': () => zoomTo(1), z: () => $('zoomBtn').click(),
+    f: () => setFull(!$('play').classList.contains('full')),
+    h: () => { if (!$('hintBtn').classList.contains('hidden') && !$('hintBtn').disabled) $('hintBtn').click(); },
+    c: () => { if (!e.repeat) startCompare(); },
+  }[k];
+  if (act) { e.preventDefault(); act(); }
+});
+document.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'c') stopCompare(); });
 // mini-map: the whole scene, where you are looking, and what you have found
 let miniThumb = null;
 function buildMinimap() {
@@ -1408,7 +1446,7 @@ function startSeek(botSeeks) {
   round.hints = 0; round.hintAt = clock + HINT_MS; round.compares = 0; round.cmpUntil = 0; round.cmpLeft = game.kind === 'find' ? COMPARE_USES[game.F.set] : 0;
   $('hintBtn').classList.toggle('hidden', game.kind !== 'find'); $('cmpBtn').classList.toggle('hidden', game.kind !== 'find');
   $('fsBtn').classList.toggle('hidden', !!botSeeks); setFull(false);
-  $('seekHint').textContent = game.kind === 'find' ? HAZARDS[game.F.scene].name + ': ' + HAZARDS[game.F.scene].info : 'Look for faint edges and shadows. Pinch to zoom, drag to look around.';
+  $('seekHint').textContent = game.kind === 'find' ? HAZARDS[game.F.scene].name + ': ' + HAZARDS[game.F.scene].info : 'Look for faint edges and shadows. ' + (matchMedia('(pointer:fine)').matches ? 'Scroll to zoom, drag or use the arrow keys to look around.' : 'Pinch to zoom, drag to look around.');
   $('seekTools').classList.toggle('hidden', botSeeks); $('seekHint').classList.toggle('hidden', botSeeks);
   round.seekStart = clock; round.seekMs = round.seekMs || SEEK_MS; round.shots = round.critters.length + (round.extraShots !== undefined ? round.extraShots : EXTRA_SHOTS); round.lastTickSec = 99; round.endLeft = undefined; round.res = null;
   round.critters.forEach(c => { c.found = false; });
@@ -1460,11 +1498,10 @@ function updateSeekUI() {
 }
 // Compare: while held (up to COMPARE_MS), the scene is drawn without the critters so you can spot what changed.
 const comparing = () => !!round && mode === 'seek' && game.kind === 'find' && clock < (round.cmpUntil || 0);
-$('cmpBtn').addEventListener('pointerdown', e => {
-  e.preventDefault(); if (mode !== 'seek' || game.kind !== 'find' || comparing() || round.cmpLeft <= 0) return;
-  round.cmpLeft--; round.compares++; round.cmpUntil = clock + COMPARE_MS; sfx.pick(); updateSeekUI();
-});
-['pointerup', 'pointerleave', 'pointercancel'].forEach(t => $('cmpBtn').addEventListener(t, () => { if (round && comparing()) { round.cmpUntil = 0; updateSeekUI(); } }));
+function startCompare() { if (mode !== 'seek' || game.kind !== 'find' || comparing() || round.cmpLeft <= 0) return; round.cmpLeft--; round.compares++; round.cmpUntil = clock + COMPARE_MS; sfx.pick(); updateSeekUI(); }
+function stopCompare() { if (round && comparing()) { round.cmpUntil = 0; updateSeekUI(); } }
+$('cmpBtn').addEventListener('pointerdown', e => { e.preventDefault(); startCompare(); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(t => $('cmpBtn').addEventListener(t, stopCompare));
 // A hint circles the area around one critter you haven't found (not the exact spot), and pans there.
 $('hintBtn').addEventListener('click', () => {
   if (mode !== 'seek' || game.kind !== 'find' || clock < round.hintAt) return;
@@ -1602,6 +1639,7 @@ function buildLevels() {
   const grid = $('lvgrid'); grid.innerHTML = ''; grid.className = 'lvgrid' + (lvTab === 'find' ? ' wide' : '');
   if (lvTab === 'dex') {
     $('levelsSub').textContent = 'Every map has its own 6 Pixeleons: 3 Common, 2 Rare, 1 Epic, and each has a Mecha form. Pass a level to spin for one you found. ' + progress.caught.length + ' of ' + DEX.length + ' caught · ' + progress.mecha.length + ' of ' + DEX.length + ' Mecha';
+    grid.className = 'lvgrid dex';
     [...new Set(DEX.map(d => d.scene))].forEach(sc => {
       const list = DEX.filter(d => d.scene === sc), head = document.createElement('div'); head.className = 'lvset'; head.style.gridColumn = '1 / -1';
       head.innerHTML = '<b>' + SCENES[sc].name + '</b><span>' + list.filter(isCaught).length + ' / ' + list.length + ' caught</span>'; grid.appendChild(head);
@@ -1617,7 +1655,7 @@ function buildLevels() {
   if (lvTab === 'find') {
     grid.className = 'maps';
     const done = progress.find.filter(x => x > 0).length;
-    $('levelsSub').textContent = 'Three maps, five levels each. Pass a level to spin for a Pixeleon. ' + done + ' of ' + FIND.length + ' cleared · ' + progress.find.reduce((a, b) => a + b, 0) + ' of ' + FIND.length * 3 + ' stars';
+    $('levelsSub').textContent = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'][MAPS.length - 1] + ' maps, five levels each. Pass a level to spin for a Pixeleon. ' + done + ' of ' + FIND.length + ' cleared · ' + progress.find.reduce((a, b) => a + b, 0) + ' of ' + FIND.length * 3 + ' stars';
     const D = dailyDef(), claimed = progress.daily === D.daily, db = document.createElement('button');
     db.className = 'mode' + (claimed ? '' : ' main'); db.id = 'dailyBtn';
     db.innerHTML = '<i class="mi">' + icon('find') + '</i><span class="mt"><b>Daily expedition</b><small>' + (claimed ? 'Claimed today. A new one tomorrow.' : sceneLabel(D.scene, D.tint) + ' · luck ×' + LUCK.daily + ', Mecha chance up') + '</small></span><i class="go">' + icon('play') + '</i>';
@@ -1683,7 +1721,7 @@ function findIntro() {
   $('passName').textContent = sceneLabel(F.scene, F.tint);
   const fresh = round.critters.filter(c => !isCaught(dexOf(c.sp))).length;
   $('passRole').textContent = F.n + ' Pixeleons hidden' + (fresh ? ' · ' + fresh + ' new' : '');
-  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Pass to spin for one of the Pixeleons you found: harder levels and more stars mean more luck. Hint and Compare cost luck.';
+  $('passInfo').textContent = HAZARDS[F.scene].name + ': ' + HAZARDS[F.scene].info + ' Drag left and right (or use the map strip) to look around. ' + F.sec + ' seconds and ' + (F.n + F.extra) + ' shots. Pass to spin for one of the Pixeleons you found: harder levels and more stars mean more luck. Hint and Compare cost luck.' + (matchMedia('(pointer:fine)').matches ? ' Keys: arrows look around, + and − zoom, F full screen, H hint, hold C to compare.' : '');
   $('passScores').closest('.card').classList.add('hidden');
   show('pass');
 }
@@ -1854,8 +1892,8 @@ function fit() {
   const st = $('stage'), aw = st.clientWidth, ah = Math.max(100, st.clientHeight - 6);
   if (round.view === 'paint') { const s = Math.floor(Math.min(window.innerWidth - 4, ah)); zoom.style.width = zoom.style.height = s + 'px'; return; }
   let s = Math.min(aw / cv.width, ah / cv.height);
-  if (cv.width * (ah / cv.height) > aw * 1.3) s = ah / cv.height; // a wide scene: fill the height, scroll sideways
-  if (s >= 1) { const f = Math.floor(s); if (f >= s * 0.85) s = f; }
+  if (cv.width / cv.height > 1.6) s = Math.max(aw / cv.width, ah / cv.height); // a wide scene fills the stage (phones: the height, then scroll sideways; big screens: the width too)
+  else if (s >= 1) { const f = Math.floor(s); if (f >= s * 0.85) s = f; } // rooms: a whole number of screen pixels per pixel when that costs little
   view.base = s;
   if (round.zx === undefined) { round.zx = 0; round.zy = 0; }
   applyZoom(); buildMinimap();
@@ -1889,6 +1927,7 @@ document.addEventListener('contextmenu', e => { if (e.target === cv || e.target 
 window.__blend = {
   get mode() { return mode; },
   get view() { return round ? round.view : null; },
+  pan() { return round ? { zx: round.zx, zy: round.zy, z: round.z || 1 } : null; },
   get players() { return game ? game.players.map(p => ({ name: p.name, score: p.score })) : []; },
   get roles() { return round ? { seeker: round.seeker, hiders: round.hiders.slice(), cur: round.hiders[round.hi], per: round.per, ms: round.ms } : null; },
   get selected() { return round ? round.sel : null; },

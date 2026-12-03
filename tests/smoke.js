@@ -68,8 +68,8 @@ const FREE_SPOT = () => {
 (async () => {
   const browser = await chromium.launch();
   const errors = [], external = [];
-  const newPage = async () => {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const newPage = async size => {
+    const page = await browser.newPage(size || { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('request', r => { if (!/^(file|data|blob|about):/.test(r.url())) external.push(r.url()); });
@@ -427,6 +427,26 @@ const FREE_SPOT = () => {
     assert.strictEqual(await page.locator('.dexcard .nm:not(:text("???"))').count(), 3, '3 caught, 21 still ???');
     assert.match(await page.textContent('.dexcard[data-dex="8"] .nm'), /Crab/);
 
+    // desktop (1440 x 900): the wide scene fills the play area, the bars stay readable, and the keys look around, zoom and compare
+    const dp = await newPage({ viewport: { width: 1440, height: 900 } });
+    await dp.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(20).fill(1) })));
+    await dp.reload(); await dp.click('#findBtn'); await dp.waitForSelector('#levels.on');
+    assert.strictEqual(await dp.evaluate(() => getComputedStyle(document.querySelector('.maps')).gridTemplateColumns.split(' ').length), 2, 'maps two by two on a desktop');
+    await dp.click('.lv[data-find="15"]'); await dp.waitForSelector('#readyBtn:visible', { timeout: 20000 });
+    assert.match(await dp.textContent('#passInfo'), /hold C to compare/);
+    await dp.click('#readyBtn'); await dp.waitForTimeout(200);
+    const box = await dp.evaluate(() => { const c = document.getElementById('cv').getBoundingClientRect(), s = document.getElementById('stage').getBoundingClientRect(), t = document.getElementById('targets').getBoundingClientRect(); return { cw: c.width, ch: c.height, sw: s.width, sh: s.height, tw: t.width }; });
+    assert.ok(box.cw >= box.sw - 1 && box.ch >= box.sh - 1, 'the scene fills the stage: ' + JSON.stringify(box));
+    assert.ok(box.tw <= 961, 'the target bar keeps a readable width');
+    const vx = () => dp.evaluate(() => __blend.pan()), x0 = (await vx()).zx;
+    await dp.keyboard.press('ArrowRight'); assert.ok((await vx()).zx < x0, 'the right arrow looks right');
+    await dp.keyboard.press('+'); assert.ok((await vx()).z > 1.2, '+ zooms in');
+    await dp.keyboard.press('0'); assert.strictEqual((await vx()).z, 1, '0 resets the zoom');
+    await dp.keyboard.down('c'); assert.ok(await dp.evaluate(() => __blend.comparing()), 'holding C compares');
+    await dp.keyboard.up('c'); assert.ok(!(await dp.evaluate(() => __blend.comparing())), 'letting go of C stops');
+    assert.strictEqual(await dp.evaluate(() => __blend.compareLeft), 2, 'a compare costs one of the 3 Easy uses');
+    await dp.close();
+
     assert.deepStrictEqual(errors, [], 'no page errors');
     assert.deepStrictEqual(external, [], 'no external requests');
     console.log('PASS  pixeleon smoke (v6 find + levels)');
@@ -434,6 +454,7 @@ const FREE_SPOT = () => {
     console.log('      find: wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
     console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 4 maps (beach opens, house and forest locked), daily, collection row + tab 3 of 24');
     console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts, forest fog waves');
+    console.log('      desktop: scene fills the stage, maps two by two, keys pan, zoom and compare');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {
     console.error('FAIL ', e.message, (e.stack || '').split('\n').slice(1, 3).join(' | '));
