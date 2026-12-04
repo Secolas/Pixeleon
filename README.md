@@ -2,7 +2,7 @@
 
 *(formerly "Blend In")*
 
-Chameleon hide-and-seek with Pixeleons, little pixel-art critters drawn with PixelLab. Catch all 24 hiding in the Find maps, or drop white porcelain ones into a room and **paint them by hand** until they disappear.
+Chameleon hide-and-seek with Pixeleons, little pixel-art critters. Catch all 36 hiding in the Find maps, or drop white porcelain ones into a room and **paint them by hand** until they disappear.
 
 There are three ways to play: **Find critters** (solo hidden-object levels, a bit like Mystery Case Files: Ravenhearst, except the hidden things are painted to match the scene), **Vs Computer** (levels where you take turns hiding and seeking against the computer) and **Party** (pass the phone).
 
@@ -28,20 +28,22 @@ The critters are already hidden and painted by the AI inside **one big, cluttere
 
 | Set | Levels | Scenes | Critters | Time | Shots | How well hidden |
 |---|---|---|---|---|---|---|
-| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | drawn in the scene's pixel style, clear outlines (avg 0.70) |
-| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | fainter outlines, better spots (avg 0.88) |
-| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | almost no outline, the AI's best spots (avg 0.96) |
+| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted all over with 1 colour picked from the scene (avg 0.64) |
+| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | Fill plus Big-brush patches of up to 2 more picked colours, hides across two objects (avg 0.77) |
+| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | Fill plus patches of up to 3 more picked colours, the AI's best spots across objects (avg 0.82) |
 
-In Find the critters are 32 × 32 PixelLab sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The AI colours each one from the spot it hides on, with its own shading and outline in the scene's darkest local colour.
+In Find the critters are 32 × 32 sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The computer paints them the way you do in Vs Computer: it picks a colour off the spot it hides on and fills the whole body with it, on Medium and Hard adds a few round Big-brush dabs of another picked colour, and paints over the outline and eyes too, so the whole animal is covered. The game then lights it in 3D like any painted critter. It never copies the picture, so a hidden Pixeleon is always a painted object, not a see-through hole.
 
 ### Pixeleons: catch them all
 
-The hidden critters are **Pixeleons**. Each map has its own 6, so there are 24 to collect:
+The hidden critters are **Pixeleons**. Each map has its own 6, so there are 36 to collect:
 
 - **Backyard:** frog, snail, bird (Common), bug, hedgehog (Rare), owl (Epic) (#1–6)
 - **Beach:** fish, crab, starfish (Common), seagull, turtle (Rare), octopus (Epic) (#7–12)
 - **House:** mouse, blob, hamster (Common), cat, spider (Rare), lizard (Epic) (#13–18)
-- **Forest:** squirrel, toadstool, beetle (Common), fox, badger (Rare), deer (Epic) (#19–24). Hand-drawn for now; see **To do** below.
+- **Forest:** squirrel, toadstool, beetle (Common), fox, otter (Rare), deer (Epic) (#19–24)
+- **Farm:** chicken, pig, sheep (Common), cow, horse (Rare), goat (Epic) (#25–30). Drawn in code for now; see **To do** below.
+- **Cave:** bat, salamander, crystalsnail (Common), mole, glowworm (Rare), cavespider (Epic) (#31–36). Drawn in code for now; see **To do** below.
 
 Every Pixeleon also has a **Mecha** form (steel and gold), the rarest catch of all.
 
@@ -52,22 +54,26 @@ Scenes:
 - **Backyard:** from the back door past the hose reel, gnome and shed, the veggie beds and wheelbarrow, to the sandbox, barbecue, patio and swing.
 - **Beach:** from the palms and striped umbrellas past the deck chairs, sandcastles and pier to the lifeguard tower and the surfboards.
 - **Forest:** a deep wood of mossy trunks with ferns, fallen logs, stumps, rocks and mushroom rings on a carpet of leaves.
+- **Farm:** a red barn, hay bales and crates, corn rows and pumpkins, a tractor, a windmill and a scarecrow over straw-strewn dirt.
+- **Cave:** stalactites and stalagmites, glowing crystal clusters, bioluminescent mushrooms, a mining cart, barrels and an underground pool.
 
 Each scene has its own hazard while you seek (milder on Easy, strongest on Hard):
-- **Beach, Sunset:** the sun goes down, so the beach gets darker every second.
+- **Beach, Blazing sun:** the sun climbs higher, and its glare washes the beach out more every second.
 - **House, Power cuts:** the lights go out every 5 seconds, and the cuts get longer as time runs out.
 - **Backyard, Windy:** every 6 seconds a gust blows leaves across the yard.
 - **Forest, Fog:** banks of fog drift through the trees, thickening in waves every 7 seconds and more as time runs out.
+- **Farm, Dust:** dust storms blow across the farm every 8 seconds, and a warm haze builds up over time.
+- **Cave, Crystal glare:** the crystals flash every 7 seconds and their glow washes the cave out more as time runs out.
 
-House, Backyard and Beach are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`); the Forest is drawn in code for now (`tests/fixtures/make_forest_scene.py`). All are embedded in the page, and seen by day, at sunset or at night.
+All six scenes come from Google Gemini (`tests/fixtures/make_scenes_gemini.py`). All are embedded in the page, and seen by day, at sunset or at night.
 
-- **Maps:** the Find tab shows the 4 maps as an adventure, 5 levels each from Easy to Hard: Backyard, then Beach, House and Forest. A map opens when you clear any level of the one before it; inside a map, each level opens the next.
+- **Maps:** the Find tab shows the 6 maps as an adventure, 5 levels each from Easy to Hard: Backyard, then Beach, House, Forest, Farm and Cave. A map opens when you clear any level of the one before it; inside a map, each level opens the next.
 - **Daily expedition:** one Medium level a day on an open map, the same for everyone that day, with luck ×1.5. Its spin can be claimed once a day.
 - **Uncaught first:** a level hides the map's Pixeleons you haven't caught yet before any you have (the intro says how many are new).
-- **Every level is fixed:** with the same collection, the same critters always sit in the same spots.
+- **Every play is different:** each time you start a level the computer picks new hiding spots, so you cannot memorise them.
 - **Help costs luck:** Hint (recharges every 20 s, circles the area around one critter) costs 25% luck; Compare (hold to see the scene without the critters, up to 3 s; Easy 3 uses, Medium 2, Hard 1) costs 15%.
 - **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
-- **Phones, tablets and desktops:** the scene always fills the play area. The menus are built for every size: on wide screens the title screen puts the banner and the next level side by side with the four tiles in a row, the World map shows all 4 maps side by side, and the Party lobby puts the players in a row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
+- **Phones, tablets and desktops:** the scene always fills the play area. The menus are built for every size: on wide screens the title screen puts the banner and the next level side by side with the four tiles in a row, the World map shows all 6 maps side by side, and the Party lobby puts the players in a row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
 - **A miss** costs a life (the red heart and number at the top, which shakes and blinks on the last two) and shows a small X; there's no screen shake.
 - **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares. Your best stars are kept.
 
@@ -121,4 +127,4 @@ The tests need Playwright with Chromium. The rooms are generated by `tests/fixtu
 ## To do
 
 - **Play Store:** wrap the hosted app in a Trusted Web Activity (Bubblewrap or PWABuilder), add `.well-known/assetlinks.json` with the app's signing key fingerprint, then a closed test (12 testers, 14 days), the Data safety form (no data collected) and the content rating.
-- **Replace the Forest placeholders with PixelLab art** when the account has credits again (about 49 generations): the Forest scene (`tests/fixtures/make_forest_scene.py`, code-drawn) and its 6 Pixeleons (`tests/fixtures/make_forest_critters.py`, hand-drawn). The steps are in `CLAUDE.md` under **PixelLab to-do**.
+- **Replace the 12 Farm and Cave Pixeleons**, which are still drawn in code (`hand: true` in `SPECIES_DEFS`): generate them with `tests/fixtures/make_critters_gemini.py` and check them with `check_art.py sprite`. The steps are in `CLAUDE.md` under **Pixeleon sprites to-do** and **Making new art**.
