@@ -398,15 +398,15 @@ const FREE_SPOT = () => {
     await page.click('#leMap'); await page.waitForSelector('#levels.on');
     assert.ok(!(await page.isDisabled('.lv[data-find="1"]')), 'Beach 1 open after clearing Backyard 1');
 
-    // each scene has its own hazard: beach gets darker, house has power cuts, backyard has gusts of leaves
+    // each scene has its own hazard: the beach bleaches in the sun, house has power cuts, backyard has gusts of leaves
     const brightness = () => page.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); });
     const playFind = async i => { await page.click(`.lv[data-find="${i}"]`); await page.waitForSelector('#readyBtn:visible', { timeout: 20000 }); await page.click('#readyBtn'); await page.waitForTimeout(150); };
     await playFind(1);
-    assert.match(await page.textContent('#seekHint'), /^Sunset:/);
+    assert.match(await page.textContent('#seekHint'), /^Blazing sun:/);
     const b0 = await brightness(); assert.strictEqual((await page.evaluate(() => __blend.hazard())).dark, 0, 'beach starts in daylight');
     await page.evaluate(() => __blend.skip(50000)); await page.waitForTimeout(120);
     const bh = await page.evaluate(() => __blend.hazard()), b1 = await brightness();
-    assert.ok(bh.dark >= 0.4 && b1 < b0 * 0.7, 'the beach gets darker as time runs out: ' + bh.dark + ' ' + Math.round(b0) + ' -> ' + Math.round(b1));
+    assert.ok(bh.dark >= 0.25 && b1 > b0 * 1.08, 'the sun washes the beach out as time runs out: ' + bh.dark + ' ' + Math.round(b0) + ' -> ' + Math.round(b1));
     await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(15).fill(1) })));
     await page.reload(); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
     await playFind(2);
@@ -567,7 +567,7 @@ const FREE_SPOT = () => {
     console.log('      party: room picker, locked critters, paint tools, shading, timer expiry, shots, scores ANA 2 / BEN 2 / CY 0');
     console.log('      find: first-level coach, music, wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
     console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 6 maps (beach opens, house/forest/farm/cave locked), daily, collection row + tab 3 of 36');
-    console.log('      hazards: beach darkens, house power cuts every 5 s, backyard leaf gusts, forest fog waves, farm dust storms, cave crystal glare');
+    console.log('      hazards: beach bleaches in the sun, house power cuts every 5 s, backyard leaf gusts, forest fog waves, farm dust storms, cave crystal glare');
     console.log('      app: settings (sound, music, vibration, reduce flashing, reset), back button (settings, full screen, leave game, exit), manifest + icons + offline worker + privacy page');
     console.log('      desktop: scene fills the stage, 6 maps in a row, keys pan, zoom and compare');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');

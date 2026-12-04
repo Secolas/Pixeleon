@@ -54,12 +54,14 @@ Scenes:
 - **Forest:** a deep wood of mossy trunks with ferns, fallen logs, stumps, rocks and mushroom rings on a carpet of leaves.
 
 Each scene has its own hazard while you seek (milder on Easy, strongest on Hard):
-- **Beach, Sunset:** the sun goes down, so the beach gets darker every second.
+- **Beach, Blazing sun:** the sun climbs higher, and its glare washes the beach out more every second.
 - **House, Power cuts:** the lights go out every 5 seconds, and the cuts get longer as time runs out.
 - **Backyard, Windy:** every 6 seconds a gust blows leaves across the yard.
 - **Forest, Fog:** banks of fog drift through the trees, thickening in waves every 7 seconds and more as time runs out.
+- **Farm, Dust:** dust storms blow across the farm every 8 seconds, and a warm haze builds up over time.
+- **Cave, Crystal glare:** the crystals flash every 7 seconds and their glow washes the cave out more as time runs out.
 
-House, Backyard and Beach are PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`); the Forest is drawn in code for now (`tests/fixtures/make_forest_scene.py`). All are embedded in the page, and seen by day, at sunset or at night.
+The Backyard is PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`); the House, Beach, Forest, Farm and Cave come from Google Gemini (`tests/fixtures/make_scenes_gemini.py`). All are embedded in the page, and seen by day, at sunset or at night.
 
 - **Maps:** the Find tab shows the 4 maps as an adventure, 5 levels each from Easy to Hard: Backyard, then Beach, House and Forest. A map opens when you clear any level of the one before it; inside a map, each level opens the next.
 - **Daily expedition:** one Medium level a day on an open map, the same for everyone that day, with luck ×1.5. Its spin can be claimed once a day.
