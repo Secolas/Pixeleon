@@ -688,8 +688,8 @@ const BOT = {
   // sizes: S/M/L multipliers it may try · tries: spots tested per size+pose · pick: which share of its best ideas it chooses from
   // refine: nudges tried around the chosen spot. Easy is no longer obvious: it paints with the room's colours too.
   easy:   { label: 'Easy',   sizes: [1],           tries: 20, pick: [0.4, 0.8],   paint: 'scene', colors: 2, outline: 1,    shade: 1,   refine: 0,  base: 5,   spread: 34, misses: 3 },
-  normal: { label: 'Normal', sizes: [0.5, 1],      tries: 30, pick: [0.1, 0.4],  paint: 'scene', colors: 2, outline: 1,    shade: 1,   refine: 4,  base: 3,   spread: 30, misses: 2 },
-  hard:   { label: 'Hard',   sizes: [0.5, 1, 1.5], tries: 50, pick: [0, 0.04],   paint: 'scene', colors: 3, outline: 1,    shade: 1,   refine: 16, base: 1.8, spread: 26, misses: 1 },
+  normal: { label: 'Normal', sizes: [0.5, 1],      tries: 30, pick: [0.1, 0.4],  paint: 'scene', colors: 3, outline: 1,    shade: 1,   refine: 4,  base: 3,   spread: 30, misses: 2 },
+  hard:   { label: 'Hard',   sizes: [0.5, 1, 1.5], tries: 50, pick: [0, 0.04],   paint: 'scene', colors: 4, outline: 1,    shade: 1,   refine: 16, base: 1.8, spread: 26, misses: 1 },
 };
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -814,8 +814,8 @@ const SCENES = { house: { img: 'scene_house', name: 'House' }, backyard: { img: 
 const FIND_SETS = [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
 const FIND_AI = { // how the AI hides the critters in each set; none of them is obvious. hd: the 32x32 critters, 'scene': drawn in the scene's style
   easy:   { hd: true, sizes: [1], tries: 30,  pick: [0.2, 0.5],  paint: 'scene', colors: 1, outline: 1,    shade: 1,   refine: 6 },
-  medium: { hd: true, sizes: [1], tries: 80,  pick: [0, 0.06],   paint: 'scene', colors: 2, outline: 1,    shade: 1,   refine: 24 },
-  hard:   { hd: true, sizes: [1], tries: 300, pick: [0, 0.004],  paint: 'scene', colors: 3, outline: 1,    shade: 1,   refine: 300 },
+  medium: { hd: true, sizes: [1], tries: 80,  pick: [0, 0.06],   paint: 'scene', colors: 3, outline: 1,    shade: 1,   refine: 24 },
+  hard:   { hd: true, sizes: [1], tries: 300, pick: [0, 0.004],  paint: 'scene', colors: 4, outline: 1,    shade: 1,   refine: 300 },
 };
 const FIND = [
   { set: 0, scene: 'backyard', tint: 'day',    n: 4, sec: 60, extra: 5, seed: 11 },
@@ -1275,7 +1275,7 @@ function scenePaint(c, under, sh, colors, outline, shade) {
   //    (the 5x5 round one) only where a whole dab helps more than it hurts. Dabs are round blobs, so a second colour
   //    never traces the background's own edges: no see-through look, just a few painted patches.
   const foot = i => { const p = S.px[i], out = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { if (Math.abs(dx) + Math.abs(dy) > 3) continue; const X = p.x + dx, Y = p.y + dy; if (X < 0 || Y < 0 || X >= S.w || Y >= S.h) continue; const j = G[Y * S.w + X]; if (j >= 0) out.push(j); } return out; };
-  const dabs = 3; // Big-brush dabs per extra colour
+  const dabs = 10; // Big-brush dabs per extra colour: enough to paint the half of the animal that sits on another object
   for (let k = 1; k < K; k++) {
     let col = null, cg = 0;
     swatches.forEach(q => { let g = 0; for (let i = 0; i < N; i++) { const e = err[i] - dist(under[i], q); if (e > 0) g += e; } if (g > cg) { cg = g; col = q; } });
@@ -1297,6 +1297,8 @@ function scenePaint(c, under, sh, colors, outline, shade) {
 // The AI: for each critter it tries sizes, poses and spots (each critter gets its own zone so they spread
 // across the scene), paints every idea, scores it with hidOf, picks from its share of the best ideas,
 // then nudges the pick around (position / pose) and keeps any change that hides it better.
+// how many paint colours cover a real share (15%+) of the animal: 2 or more means it sits across different objects
+function variety(c) { const m = new Map(); c.paint.forEach(q => { const k = q[0] << 16 | q[1] << 8 | q[2]; m.set(k, (m.get(k) || 0) + 1); }); let n = 0; m.forEach(v => { if (v >= 0.15 * c.paint.length) n++; }); return n; }
 function botHide(owner, count, cfgOrLevel, rng) {
   const im = round.img, std = camoMap(im), B = typeof cfgOrLevel === 'object' ? cfgOrLevel : BOT[cfgOrLevel || game.level], R = rng || Math.random;
   const boxes = round.critters.filter(c => c.placed).map(c => Object.assign({ x: c.x, y: c.y }, dims(c)));
@@ -1313,7 +1315,7 @@ function botHide(owner, count, cfgOrLevel, rng) {
         c.x = Math.floor(clamp(z0 + R() * zw - w / 2, 0, im.w - w)); c.y = Math.floor(R() * (im.h - h + 1));
         if (!free(c)) continue;
         botPaint(c, B.paint, B);
-        ideas.push({ x: c.x, y: c.y, s: c.s, rot: c.rot, flip: c.flip, h: hidOf(c, std), b: std(c.x, c.y, w, h) });
+        ideas.push({ x: c.x, y: c.y, s: c.s, rot: c.rot, flip: c.flip, h: hidOf(c, std), b: std(c.x, c.y, w, h), v: variety(c) });
       }
     }
     if (!ideas.length) continue;
@@ -1325,6 +1327,10 @@ function botHide(owner, count, cfgOrLevel, rng) {
       const bs = ideas.map(i => i.b).sort((a, b) => a - b), thr = bs[Math.floor(cover * (bs.length - 1))];
       const kept = ideas.filter(i => i.b >= thr); if (kept.length) ideas.splice(0, ideas.length, ...kept);
     }
+    // Be creative: with more than one colour to paint with, prefer spots where the animal lies across two or more
+    // objects and is painted to match each (half on the fence, half on the leaves), not a plain patch of one colour.
+    const wantV = B.paint === 'scene' && (B.colors || 2) > 1 ? 2 : 1;
+    if (wantV > 1) { const kept = ideas.filter(i => i.v >= wantV); if (kept.length) ideas.splice(0, ideas.length, ...kept); }
     ideas.sort((a, b) => b.h - a.h);
     const lo = Math.floor(B.pick[0] * ideas.length), hi = Math.max(lo + 1, Math.ceil(B.pick[1] * ideas.length));
     const best = ideas[lo + Math.floor(R() * (Math.min(hi, ideas.length) - lo))];
@@ -1339,7 +1345,7 @@ function botHide(owner, count, cfgOrLevel, rng) {
       if (!free(c)) { Object.assign(c, keep); continue; }
       botPaint(c, B.paint, B);
       const sc = hidOf(c, std);
-      if (sc > score) score = sc; else Object.assign(c, keep);
+      if (sc > score && variety(c) >= Math.min(wantV, variety(keep))) score = sc; else Object.assign(c, keep);
     }
     boxes.push(Object.assign({ x: c.x, y: c.y }, dims(c)));
     made.push(c);
@@ -2253,7 +2259,7 @@ function startFind(i) {
     const pix = pixelate(img, img.naturalWidth || img.width, img.naturalHeight || img.height, 'scene', TINTS[F.tint]);
     round.img = pix; cv.width = pix.w; cv.height = pix.h;
     frameBuf = new Uint8ClampedArray(pix.data.length); frameImg = new ImageData(frameBuf, pix.w, pix.h);
-    round.critters = botHide(-1, F.n, Object.assign({ pool: rosterOf(F.scene), prefer: rosterOf(F.scene).filter(sp => !isCaught(dexOf(sp))) }, FIND_AI[FIND_SETS[F.set].id]), seeded(F.seed * 1000));
+    round.critters = botHide(-1, F.n, Object.assign({ pool: rosterOf(F.scene), prefer: rosterOf(F.scene).filter(sp => !isCaught(dexOf(sp))) }, FIND_AI[FIND_SETS[F.set].id]), seeded(F.seed * 1000 + (window.__fixedLayout ? 0 : Math.floor(Math.random() * 1e6)))); // new hiding spots every play (tests can pin them)
     findIntro();
   });
 }

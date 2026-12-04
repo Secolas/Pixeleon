@@ -10,6 +10,7 @@ const { chromium } = loadPlaywright();
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
+  await page.addInitScript(() => { window.__fixedLayout = true; }); // pin the hiding spots so runs compare
   await page.goto(url);
   await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(0), find: Array(40).fill(3) })));
   const find = await page.evaluate(() => __blend.find), sets = {};

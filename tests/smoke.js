@@ -274,7 +274,7 @@ const FREE_SPOT = () => {
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible', { timeout: 20000 });
     assert.match(await page.textContent('#passRole'), /4 Pixeleons hidden/);
     await page.click('#readyBtn'); await page.waitForTimeout(400);
-    const fim = await page.evaluate(() => __blend.image()), fcs = await page.evaluate(() => __blend.critters());
+    const fim = await page.evaluate(() => __blend.image()); let fcs = await page.evaluate(() => __blend.critters());
     assert.ok(fim.w > fim.h, 'the scene is wide');
     assert.strictEqual(fcs.length, 4); assert.ok(fcs.every(c => c.placed && c.owner === -1));
     const fh = await page.evaluate(() => __blend.hiddenness());
@@ -371,12 +371,13 @@ const FREE_SPOT = () => {
     assert.doesNotMatch(await page.textContent('#passInfo'), /painting themselves/, 'no lesson on a replay');
     const again = (await page.evaluate(() => __blend.critters())).map(c => c.sp);
     assert.ok(!again.includes(dex.find(d => d.name === sp0.out).sp), 'the caught one makes room for uncaught ones');
-    // with the same collection, a level always hides the same critters in the same spots
+    // a replay hides them in new spots (same roster)
     await page.evaluate(() => __blend.setCaught([]));
     await page.click('#menuBtn'); if (!(await page.isVisible('#setup.on'))) await page.click('#menuBtn');
     await page.waitForSelector('#setup.on'); await page.click('#findBtn'); await page.waitForSelector('#levels.on');
     await page.click('.lv[data-find="0"]'); await page.waitForSelector('#readyBtn:visible'); await page.click('#readyBtn'); await page.waitForTimeout(200);
-    assert.deepStrictEqual((await page.evaluate(() => __blend.critters())).map(c => [c.sp, c.x, c.y]), fcs.map(c => [c.sp, c.x, c.y]), 'fixed levels');
+    assert.notDeepStrictEqual((await page.evaluate(() => __blend.critters())).map(c => [c.x, c.y]), fcs.map(c => [c.x, c.y]), 'a replay moves the hiding spots');
+    fcs = await page.evaluate(() => __blend.critters());
     // Compare: hold to see the clean scene (Easy has 3 uses, up to 3 s each)
     assert.strictEqual(await page.evaluate(() => __blend.compareLeft), 3);
     const pxAt = () => page.evaluate(c => __blend.frameSum(c.x, c.y, 24, 24), fcs[0]);

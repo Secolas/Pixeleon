@@ -29,8 +29,8 @@ The critters are already hidden and painted by the AI inside **one big, cluttere
 | Set | Levels | Scenes | Critters | Time | Shots | How well hidden |
 |---|---|---|---|---|---|---|
 | Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted all over with 1 colour picked from the scene (avg 0.64) |
-| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | one Fill plus Big-brush dabs of a 2nd picked colour, better spots (avg 0.81) |
-| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | Fill plus dabs of 2 more picked colours, the AI's best spots (avg 0.87) |
+| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | Fill plus Big-brush patches of up to 2 more picked colours, hides across two objects (avg 0.77) |
+| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | Fill plus patches of up to 3 more picked colours, the AI's best spots across objects (avg 0.82) |
 
 In Find the critters are 32 × 32 sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The computer paints them the way you do in Vs Computer: it picks a colour off the spot it hides on and fills the whole body with it, on Medium and Hard adds a few round Big-brush dabs of another picked colour, and paints over the outline and eyes too, so the whole animal is covered. The game then lights it in 3D like any painted critter. It never copies the picture, so a hidden Pixeleon is always a painted object, not a see-through hole.
 
@@ -70,7 +70,7 @@ All six scenes come from Google Gemini (`tests/fixtures/make_scenes_gemini.py`).
 - **Maps:** the Find tab shows the 6 maps as an adventure, 5 levels each from Easy to Hard: Backyard, then Beach, House, Forest, Farm and Cave. A map opens when you clear any level of the one before it; inside a map, each level opens the next.
 - **Daily expedition:** one Medium level a day on an open map, the same for everyone that day, with luck ×1.5. Its spin can be claimed once a day.
 - **Uncaught first:** a level hides the map's Pixeleons you haven't caught yet before any you have (the intro says how many are new).
-- **Every level is fixed:** with the same collection, the same critters always sit in the same spots.
+- **Every play is different:** each time you start a level the computer picks new hiding spots, so you cannot memorise them.
 - **Help costs luck:** Hint (recharges every 20 s, circles the area around one critter) costs 25% luck; Compare (hold to see the scene without the critters, up to 3 s; Easy 3 uses, Medium 2, Hard 1) costs 15%.
 - **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
 - **Phones, tablets and desktops:** the scene always fills the play area. The menus are built for every size: on wide screens the title screen puts the banner and the next level side by side with the four tiles in a row, the World map shows all 6 maps side by side, and the Party lobby puts the players in a row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
