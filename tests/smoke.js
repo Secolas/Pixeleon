@@ -278,7 +278,10 @@ const FREE_SPOT = () => {
     assert.ok(fim.w > fim.h, 'the scene is wide');
     assert.strictEqual(fcs.length, 4); assert.ok(fcs.every(c => c.placed && c.owner === -1));
     const fh = await page.evaluate(() => __blend.hiddenness());
-    assert.ok(fh.every(h => h >= 0.6), 'Easy critters are not obvious: ' + fh.map(h => h.toFixed(2)));
+    // painted, so they blend, but painted with a brush and lit in 3D, so they are never a see-through copy of the scene
+    // (that scored 0.95+; an unpainted white one scores far below 0.5)
+    assert.ok(fh.every(h => h >= 0.5), 'Easy critters are not obvious: ' + fh.map(h => h.toFixed(2)));
+    assert.ok(fh.every(h => h <= 0.85), 'Easy critters are painted objects, not see-through: ' + fh.map(h => h.toFixed(2)));
     assert.match(await page.textContent('#seekHint'), /^Windy:/, 'Easy 1 is the backyard: wind hazard');
     assert.strictEqual(await page.evaluate(() => __blend.coach()), 'look', 'first level: the coach says drag to look around');
     assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById('coach')).pointerEvents === 'none'), 'the coach never takes taps');

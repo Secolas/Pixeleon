@@ -28,11 +28,11 @@ The critters are already hidden and painted by the AI inside **one big, cluttere
 
 | Set | Levels | Scenes | Critters | Time | Shots | How well hidden |
 |---|---|---|---|---|---|---|
-| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | drawn in the scene's pixel style, clear outlines (avg 0.70) |
-| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | fainter outlines, better spots (avg 0.88) |
-| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | almost no outline, the AI's best spots (avg 0.96) |
+| Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted with 1 colour picked from the scene, strong outline (avg 0.60) |
+| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | 2 picked colours, softer outline, better spots (avg 0.76) |
+| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | 3 picked colours, faint outline, the AI's best spots (avg 0.83) |
 
-In Find the critters are 32 × 32 sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The AI colours each one from the spot it hides on, with its own shading and outline in the scene's darkest local colour.
+In Find the critters are 32 × 32 sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The computer paints them the way you do in Vs Computer: it picks a few colours from the spot it hides on, fills the body with them in solid regions, darkens the outline toward the scene's own ink, and the game lights it in 3D like any painted critter. It never copies the picture, so a hidden Pixeleon is always a painted object, not a see-through hole.
 
 ### Pixeleons: catch them all
 
@@ -65,7 +65,7 @@ Each scene has its own hazard while you seek (milder on Easy, strongest on Hard)
 - **Farm, Dust:** dust storms blow across the farm every 8 seconds, and a warm haze builds up over time.
 - **Cave, Crystal glare:** the crystals flash every 7 seconds and their glow washes the cave out more as time runs out.
 
-The Backyard is PixelLab pixel art (`tests/fixtures/make_scenes_pixellab.py`); the House, Beach, Forest, Farm and Cave come from Google Gemini (`tests/fixtures/make_scenes_gemini.py`). All are embedded in the page, and seen by day, at sunset or at night.
+All six scenes come from Google Gemini (`tests/fixtures/make_scenes_gemini.py`). All are embedded in the page, and seen by day, at sunset or at night.
 
 - **Maps:** the Find tab shows the 6 maps as an adventure, 5 levels each from Easy to Hard: Backyard, then Beach, House, Forest, Farm and Cave. A map opens when you clear any level of the one before it; inside a map, each level opens the next.
 - **Daily expedition:** one Medium level a day on an open map, the same for everyone that day, with luck ×1.5. Its spin can be claimed once a day.
