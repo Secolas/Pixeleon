@@ -688,8 +688,8 @@ const BOT = {
   // sizes: S/M/L multipliers it may try · tries: spots tested per size+pose · pick: which share of its best ideas it chooses from
   // refine: nudges tried around the chosen spot. Easy is no longer obvious: it paints with the room's colours too.
   easy:   { label: 'Easy',   sizes: [1],           tries: 20, pick: [0.4, 0.8],   paint: 'scene', colors: 2, outline: 1,    shade: 1,   refine: 0,  base: 5,   spread: 34, misses: 3 },
-  normal: { label: 'Normal', sizes: [0.5, 1],      tries: 30, pick: [0.1, 0.4],  paint: 'scene', colors: 2, outline: 0.7,  shade: 0.7, refine: 4,  base: 3,   spread: 30, misses: 2 },
-  hard:   { label: 'Hard',   sizes: [0.5, 1, 1.5], tries: 50, pick: [0, 0.04],   paint: 'scene', colors: 3, outline: 0.45, shade: 0.5, refine: 16, base: 1.8, spread: 26, misses: 1 },
+  normal: { label: 'Normal', sizes: [0.5, 1],      tries: 30, pick: [0.1, 0.4],  paint: 'scene', colors: 2, outline: 0.7,  shade: 0.9, refine: 4,  base: 3,   spread: 30, misses: 2 },
+  hard:   { label: 'Hard',   sizes: [0.5, 1, 1.5], tries: 50, pick: [0, 0.04],   paint: 'scene', colors: 3, outline: 0.45, shade: 0.8, refine: 16, base: 1.8, spread: 26, misses: 1 },
 };
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -814,8 +814,8 @@ const SCENES = { house: { img: 'scene_house', name: 'House' }, backyard: { img: 
 const FIND_SETS = [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
 const FIND_AI = { // how the AI hides the critters in each set; none of them is obvious. hd: the 32x32 critters, 'scene': drawn in the scene's style
   easy:   { hd: true, sizes: [1], tries: 30,  pick: [0.2, 0.5],  paint: 'scene', colors: 1, outline: 1,    shade: 1,   refine: 6 },
-  medium: { hd: true, sizes: [1], tries: 80,  pick: [0, 0.06],   paint: 'scene', colors: 2, outline: 0.7,  shade: 0.7, refine: 24 },
-  hard:   { hd: true, sizes: [1], tries: 300, pick: [0, 0.004],  paint: 'scene', colors: 3, outline: 0.45, shade: 0.5, refine: 300 },
+  medium: { hd: true, sizes: [1], tries: 80,  pick: [0, 0.06],   paint: 'scene', colors: 2, outline: 0.7,  shade: 0.9, refine: 24 },
+  hard:   { hd: true, sizes: [1], tries: 300, pick: [0, 0.004],  paint: 'scene', colors: 3, outline: 0.45, shade: 0.8, refine: 300 },
 };
 const FIND = [
   { set: 0, scene: 'backyard', tint: 'day',    n: 4, sec: 60, extra: 5, seed: 11 },
@@ -1286,7 +1286,7 @@ function scenePaint(c, under, sh, colors, outline, shade) {
   return S.px.map((p, i) => {
     const base = pick[lab2[i]], ink = p.role === 'e' ? Math.max(outline, 0.75) : outline; // the eyes always show: it is a creature
     const col = p.tone === 0 ? mix(base, mix(mul(base, 0.45), dark, 0.4), ink)
-      : p.tone === 1 ? mul(base, 1 - 0.2 * shade)
+      : p.tone === 1 ? mul(base, 1 - 0.25 * shade)
       : p.tone === 2 ? base
       : mix(mul(base, 1 + 0.1 * shade), [255, 248, 230], 0.1 * shade);
     return col.map(v => clamp(Math.round(v), 0, 255)); // 4. no division by the light: the game lights it like a player's critter
@@ -1319,7 +1319,7 @@ function botHide(owner, count, cfgOrLevel, rng) {
     // Cover first: a painted Pixeleon on flat ground (plain sand, open sky) matches it so well that only its outline
     // shows, which reads as an empty border, not a critter. So drop the flattest share of this zone's spots before
     // choosing. It is relative to the zone, so a zone that is mostly sky still uses its busiest part.
-    const cover = B.cover === undefined ? (B.paint === 'scene' ? 0.4 : 0) : B.cover;
+    const cover = B.cover === undefined ? (B.paint === 'scene' ? 0.6 : 0) : B.cover;
     if (cover > 0 && ideas.length > 4) {
       const bs = ideas.map(i => i.b).sort((a, b) => a - b), thr = bs[Math.floor(cover * (bs.length - 1))];
       const kept = ideas.filter(i => i.b >= thr); if (kept.length) ideas.splice(0, ideas.length, ...kept);
