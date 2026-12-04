@@ -29,10 +29,10 @@ The critters are already hidden and painted by the AI inside **one big, cluttere
 | Set | Levels | Scenes | Critters | Time | Shots | How well hidden |
 |---|---|---|---|---|---|---|
 | Easy | 1–5 | day and sunset | 4–5 | 60 s | critters + 5 | painted with 1 colour picked from the scene, strong outline (avg 0.59) |
-| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | 2 picked colours, softer outline, better spots (avg 0.75) |
-| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | 3 picked colours, faint outline, the AI's best spots (avg 0.80) |
+| Medium | 1–5 | day and sunset | 5–7 | 60–70 s | critters + 4 | one Fill plus Big-brush dabs of a 2nd picked colour, softer outline, better spots (avg 0.70) |
+| Hard | 1–5 | night and sunset | 6–9 | 75–80 s | critters + 3 | Fill plus dabs of 2 more picked colours, faint outline, the AI's best spots (avg 0.77) |
 
-In Find the critters are 32 × 32 sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The computer paints them the way you do in Vs Computer: it picks a few colours from the spot it hides on, fills the body with them in solid regions, darkens the outline toward the scene's own ink, and the game lights it in 3D like any painted critter. It never copies the picture, so a hidden Pixeleon is always a painted object, not a see-through hole.
+In Find the critters are 32 × 32 sprites drawn one pixel per pixel, like the scenes, so they look like part of the art. The computer paints them the way you do in Vs Computer: it picks a colour off the spot it hides on and fills the whole body with it, on Medium and Hard adds a few round Big-brush dabs of another picked colour, darkens the outline toward the scene's own ink, and the game lights it in 3D like any painted critter. It never copies the picture, so a hidden Pixeleon is always a painted object, not a see-through hole.
 
 ### Pixeleons: catch them all
 
