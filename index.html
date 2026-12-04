@@ -688,8 +688,8 @@ const BOT = {
   // sizes: S/M/L multipliers it may try · tries: spots tested per size+pose · pick: which share of its best ideas it chooses from
   // refine: nudges tried around the chosen spot. Easy is no longer obvious: it paints with the room's colours too.
   easy:   { label: 'Easy',   sizes: [1],           tries: 20, pick: [0.4, 0.8],   paint: 'scene', colors: 2, outline: 1,    shade: 1,   refine: 0,  base: 5,   spread: 34, misses: 3 },
-  normal: { label: 'Normal', sizes: [0.5, 1],      tries: 30, pick: [0.1, 0.4],  paint: 'scene', colors: 2, outline: 0.7,  shade: 0.9, refine: 4,  base: 3,   spread: 30, misses: 2 },
-  hard:   { label: 'Hard',   sizes: [0.5, 1, 1.5], tries: 50, pick: [0, 0.04],   paint: 'scene', colors: 3, outline: 0.45, shade: 0.8, refine: 16, base: 1.8, spread: 26, misses: 1 },
+  normal: { label: 'Normal', sizes: [0.5, 1],      tries: 30, pick: [0.1, 0.4],  paint: 'scene', colors: 2, outline: 1,    shade: 1,   refine: 4,  base: 3,   spread: 30, misses: 2 },
+  hard:   { label: 'Hard',   sizes: [0.5, 1, 1.5], tries: 50, pick: [0, 0.04],   paint: 'scene', colors: 3, outline: 1,    shade: 1,   refine: 16, base: 1.8, spread: 26, misses: 1 },
 };
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -814,8 +814,8 @@ const SCENES = { house: { img: 'scene_house', name: 'House' }, backyard: { img: 
 const FIND_SETS = [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
 const FIND_AI = { // how the AI hides the critters in each set; none of them is obvious. hd: the 32x32 critters, 'scene': drawn in the scene's style
   easy:   { hd: true, sizes: [1], tries: 30,  pick: [0.2, 0.5],  paint: 'scene', colors: 1, outline: 1,    shade: 1,   refine: 6 },
-  medium: { hd: true, sizes: [1], tries: 80,  pick: [0, 0.06],   paint: 'scene', colors: 2, outline: 0.7,  shade: 0.9, refine: 24 },
-  hard:   { hd: true, sizes: [1], tries: 300, pick: [0, 0.004],  paint: 'scene', colors: 3, outline: 0.45, shade: 0.8, refine: 300 },
+  medium: { hd: true, sizes: [1], tries: 80,  pick: [0, 0.06],   paint: 'scene', colors: 2, outline: 1,    shade: 1,   refine: 24 },
+  hard:   { hd: true, sizes: [1], tries: 300, pick: [0, 0.004],  paint: 'scene', colors: 3, outline: 1,    shade: 1,   refine: 300 },
 };
 const FIND = [
   { set: 0, scene: 'backyard', tint: 'day',    n: 4, sec: 60, extra: 5, seed: 11 },
@@ -1288,16 +1288,10 @@ function scenePaint(c, under, sh, colors, outline, shade) {
       for (const j of bf) { paint[j] = col; err[j] = dq[j]; }
     }
   }
-  // 3. brush the edge and the eyes darker; light and shadow sides from the sprite's tone map keep its form
-  const mix = (a, b, t) => a.map((v, j) => v + (b[j] - v) * t), mul = (a, k) => a.map(v => v * k);
-  return S.px.map((p, i) => {
-    const base = paint[i], ink = p.role === 'e' ? Math.max(outline, 0.75) : outline; // the eyes always show: it is a creature
-    const col = p.tone === 0 ? mix(base, mix(mul(base, 0.45), dark, 0.4), ink)
-      : p.tone === 1 ? mul(base, 1 - 0.25 * shade)
-      : p.tone === 2 ? base
-      : mix(mul(base, 1 + 0.1 * shade), [255, 248, 230], 0.1 * shade);
-    return col.map(v => clamp(Math.round(v), 0, 255)); // 4. no division by the light: the game lights it like a player's critter
-  });
+  // 3. Nothing else: the paint goes over the whole animal, outline and eyes included, exactly like a player brushing
+  //    it over with the Big brush. No dark border and no ramp. Its 3D form comes only from the game's own lighting
+  //    in drawCritter (lit side, dark side, drop shadow), the same as for a player's critter.
+  return paint.map(q => q.slice());
 }
 // the bot tries sizes, poses and spots, paints each idea in its head, scores how hidden it would be, keeps a good one
 // The AI: for each critter it tries sizes, poses and spots (each critter gets its own zone so they spread
