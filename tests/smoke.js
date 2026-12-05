@@ -503,7 +503,7 @@ const FREE_SPOT = () => {
     await page.click('#findBtn'); await page.waitForSelector('#levels.on'); await playFind(0);
     await page.click('#fsBtn'); assert.ok(await page.evaluate(() => __blend.full));
     await page.evaluate(() => __blend.back()); assert.ok(!(await page.evaluate(() => __blend.full)) && await page.evaluate(() => __blend.mode) === 'seek', 'back leaves full screen first');
-    await page.evaluate(() => __blend.back()); assert.match(await page.textContent('#menuBtn'), /Leave game/, 'mid-game back asks first');
+    await page.evaluate(() => __blend.back()); assert.match(await page.textContent('#menuBtn'), /Leave?/, 'mid-game back asks first');
     await page.evaluate(() => __blend.back()); assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'a second back leaves the game');
     await page.click('#setBtn'); await page.waitForSelector('#settings.on');
     await page.evaluate(() => localStorage.setItem('blendIn.progress', JSON.stringify({ stars: Array(9).fill(1), find: Array(30).fill(2), caught: ['frog'] })));
