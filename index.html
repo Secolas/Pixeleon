@@ -2475,7 +2475,7 @@ $('menuBtn').addEventListener('click', () => {
   if (mode === 'settings') return closeSettings();
   if (mode === 'final' || mode === 'levels' || mode === 'levelEnd' || mode === 'partySetup' || mode === 'dev') return goMenu();
   if (menuTimer) return goMenu();
-  $('menuBtn').classList.add('armed'); $('menuBtn').classList.remove('back'); $('menuBtn').textContent = 'Leave game?';
+  $('menuBtn').classList.add('armed'); $('menuBtn').classList.remove('back'); $('menuBtn').textContent = 'Leave?';
   menuTimer = setTimeout(resetMenuBtn, 2500);
 });
 document.addEventListener('contextmenu', e => { if (e.target === cv || e.target === zoom || e.target.closest('.tray')) e.preventDefault(); });
@@ -2585,7 +2585,7 @@ function handleBack() { // true = handled inside the game; false = leave the app
     exitAt = Date.now(); toast('Press back again to exit'); return true;
   }
   if (mode === 'hide' && round && round.view === 'paint') { $('paintDone').click(); return true; }
-  $('menuBtn').click(); return true; // menus go home; mid-game the first press asks "Leave game?"
+  $('menuBtn').click(); return true; // menus go home; mid-game the first press asks "Leave?"
 }
 window.addEventListener('popstate', () => { guarded = false; if (handleBack()) guard(); else history.back(); });
 
