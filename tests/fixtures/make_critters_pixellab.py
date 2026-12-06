@@ -23,6 +23,23 @@ CRITTERS = [  # name, subject, camera view, seed (the ones that were kept)
     ('frog', 'cute fat frog, side view, big eye, long back leg', 'side', 23),
     ('owl', 'cute round owl standing, big eyes, small ear tufts', 'side', 1),
 ]
+FARM = [  # python3 make_critters_pixellab.py OUT 32 farm [seeds]  (#25-30)
+    ('chicken', 'cute chubby chicken standing, small comb, short beak, round body', 'side', 1),
+    ('pig', 'cute chubby round pig standing, snout, curly tail, short legs', 'side', 1),
+    ('sheep', 'cute fluffy round sheep standing, woolly body, small face, short legs', 'side', 1),
+    ('cow', 'cute chubby cow standing, small horns, round body, short legs', 'side', 1),
+    ('horse', 'cute chubby pony standing, mane, short legs, round body', 'side', 1),
+    ('goat', 'cute chubby goat standing, small curved horns, little beard', 'side', 1),
+]
+CAVE = [  # python3 make_critters_pixellab.py OUT 32 cave [seeds]  (#31-36)
+    ('bat', 'cute round bat with wings spread, big ears', 'side', 1),
+    ('salamander', 'cute chubby salamander side view, four short legs, thick tail', 'side', 1),
+    ('crystalsnail', 'cute snail with a shell made of pointed crystals, eye stalks', 'side', 1),
+    ('mole', 'cute round mole sitting, big digging paws, small pointed snout', 'side', 1),
+    ('glowworm', 'cute chubby caterpillar glow worm, round segmented body, curled up', 'side', 1),
+    ('cavespider', 'cute round cave spider, eight short legs, big eyes', 'side', 1),
+]
+SETS = {'team': CRITTERS, 'farm': FARM, 'cave': CAVE}
 
 def call(method, path, body=None):
     tok = os.environ.get('PIXELLAB_TOKEN', 'proxy')
@@ -71,8 +88,16 @@ def to_tone(im):  # 0 outline / dark detail, 1 shadow, 2 body, 3 highlight; same
     return rows, tone
 
 if __name__ == '__main__':
+    # optional: a set name (team, farm, cave) and a comma list of seeds to try; with several seeds each try is saved
+    # as <name>_s<seed> so you can keep the best (check_art.py sprite --json OUT/rows.json), then rename it to <name>
     out = sys.argv[1]; size = int(sys.argv[2]) if len(sys.argv) > 2 else 32; os.makedirs(out, exist_ok=True); rows = {}
-    for name, subj, view, seed in CRITTERS:
-        im = sprite(subj, view, seed, size); im.save(os.path.join(out, name + str(size) + '.png'))
-        rows[name] = dict(zip(('rows', 'tone'), to_tone(im))) if size > 16 else to_rows(im); print(name, flush=True)
+    todo = SETS[sys.argv[3]] if len(sys.argv) > 3 else CRITTERS
+    seeds = [int(x) for x in sys.argv[4].split(',')] if len(sys.argv) > 4 else None
+    for name, subj, view, seed in todo:
+        for sd in seeds or [seed]:
+            key = name + ('_s%d' % sd if seeds and len(seeds) > 1 else '')
+            try: im = sprite(subj, view, sd, size)
+            except Exception as e: print(key, 'failed', e, flush=True); continue
+            im.save(os.path.join(out, key + str(size) + '.png'))
+            rows[key] = dict(zip(('rows', 'tone'), to_tone(im))) if size > 16 else to_rows(im); print(key, flush=True)
     json.dump(rows, open(os.path.join(out, 'rows.json'), 'w'), indent=1)
