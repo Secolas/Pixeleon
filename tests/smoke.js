@@ -318,10 +318,11 @@ const FREE_SPOT = () => {
     assert.ok(await page.evaluate(() => __blend.zoom) > 1.2, 'the mouse wheel zooms in');
     await page.mouse.wheel(0, 3000); await page.waitForTimeout(50);
     assert.strictEqual(await page.evaluate(() => __blend.zoom), 1);
-    // full screen: only the scene, timer and count; the scene gets bigger
+    // full screen: the scene, timer (with the walking mascot), count and targets; the scene gets bigger
     const hBefore = (await page.locator('#cv').boundingBox()).height;
     await page.click('#fsBtn'); await page.waitForTimeout(150);
-    assert.ok(await page.evaluate(() => __blend.full) && !(await page.isVisible('#seekBar')) && !(await page.isVisible('#targets')), 'full screen hides the bars');
+    assert.ok(await page.evaluate(() => __blend.full) && !(await page.isVisible('#seekBar')), 'full screen hides the seek bar');
+    assert.ok(await page.isVisible('#targets') && await page.isVisible('#walker'), 'full screen keeps the targets and the walking mascot');
     assert.ok((await page.locator('#cv').boundingBox()).height > hBefore + 60, 'the scene is bigger in full screen');
     await page.click('#fsBtn'); await page.waitForTimeout(150);
     assert.ok(!(await page.evaluate(() => __blend.full)) && await page.isVisible('#seekBar'));
@@ -395,6 +396,11 @@ const FREE_SPOT = () => {
     assert.ok(!(await page.isDisabled('#hintBtn')), 'hint recharged after 20 s');
     await page.click('#hintBtn');
     await page.evaluate(() => __blend.skip(70000)); await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
+    { // a loss zooms out to the whole map, so every missed Pixeleon (boxed in red) is on screen
+      const cb = await page.locator('#cv').boundingBox(), sb = await page.locator('#stage').boundingBox();
+      assert.ok(cb.x >= sb.x - 1 && cb.x + cb.width <= sb.x + sb.width + 1, 'the whole map is on screen after a loss');
+      assert.ok(!(await page.isVisible('#coach')), 'the coach is gone after the seek');
+    }
     await page.click('#nextBtn'); await page.waitForSelector('#levelEnd.on');
     assert.strictEqual(await page.locator('#leStars svg:not(.off)').count(), 0, 'nothing found in time = 0 stars');
     assert.ok(!(await page.isVisible('#leSpin')) && await page.isVisible('#leRetry'), 'no spin without a pass');

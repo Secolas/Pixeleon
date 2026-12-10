@@ -72,9 +72,10 @@ All six scenes come from Google Gemini (`tests/fixtures/make_scenes_gemini.py`).
 - **Uncaught first:** a level hides the map's Pixeleons you haven't caught yet before any you have (the intro says how many are new).
 - **Every play is different:** each time you start a level the computer picks new hiding spots, so you cannot memorise them.
 - **Help costs luck:** Hint (recharges every 20 s, circles the area around one critter) costs 25% luck; Compare (hold to see the scene without the critters, up to 3 s; Easy 3 uses, Medium 2, Hard 1) costs 15%.
-- **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
+- **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer (with the walking chameleon), the count and the Pixeleons to find.
 - **Phones, tablets and desktops:** the scene always fills the play area. The menus are built for every size: on wide screens the title screen puts the banner and the next level side by side with the four tiles in a row, the World map shows all 6 maps side by side, and the Party lobby puts the players in a row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
 - **A miss** costs a life (the red heart and number at the top, which shakes and blinks on the last two) and shows a small X; there's no screen shake.
+- **Out of time or lives:** the map zooms out to show all of it, with every Pixeleon you missed boxed in red.
 - **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares. Your best stars are kept.
 
 ## Levels (vs the bot)
