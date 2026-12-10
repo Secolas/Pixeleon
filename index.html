@@ -391,6 +391,7 @@
   .coach { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); z-index:5; width:max-content; max-width:min(92%, 520px); display:flex; align-items:center; gap:12px; padding:8px 14px 9px 10px; background:var(--card); color:var(--ink); font-size:21px; line-height:1.1; pointer-events:none; box-shadow:0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink), 0 10px 0 rgba(0,0,0,.45); }
   .coach:not(.top) { left:12px; transform:none; max-width:min(calc(100% - 80px), 520px); }
   .coach.top { top:14px; bottom:auto; }
+  .coach #coachOk { flex:none; pointer-events:auto; } /* the one part of the bubble that takes a tap */
   .coach.nice { background:var(--accent); color:#fff; }
   .coach .hand, .tapme { flex:none; display:inline-flex; color:var(--ink); }
   .coach.nice .hand { color:#fff; }
@@ -614,7 +615,7 @@
     <button class="fsbtn hidden" id="fsBtn" aria-label="Full screen"></button>
     <canvas id="zoom" class="hidden" width="40" height="40"></canvas>
     <div class="botcursor" id="botCursor"></div>
-    <div class="coach hidden" id="coach" aria-live="polite"><span class="hand" id="coachHand"></span><span id="coachText"></span></div>
+    <div class="coach hidden" id="coach" aria-live="polite"><span class="hand" id="coachHand"></span><span id="coachText"></span><button class="btn small accent" id="coachOk" type="button">Got it</button></div>
   </div>
   <div class="bottom hidden" id="roomBar">
     <div class="tray-hint" id="trayHint"></div>
@@ -1921,7 +1922,7 @@ function updateTargets() { document.querySelectorAll('#targets .tg').forEach((d,
 let tut = null; // the first Find level's coach: look → tap → nice → done
 const COACH = {
   look: ['drag', 'Drag to look around. The yard is wider than your screen.'],
-  tap: ['top', 'The Pixeleons in the bar up top are hiding here, painted to match. Spot one? Tap it!'],
+  tap: ['top', 'The Pixeleons in the bar up top are hiding here, painted to match. Spot one? Tap it! Stuck? Your first hint is free.'],
   nice: ['nice', 'Got one! Now find the rest. A miss costs a life.'],
 };
 function tutGo(step) {
@@ -1936,11 +1937,13 @@ function tutTick() {
   if (tut.step === 'look' && (Math.abs((round.zx || 0) - tut.zx) > 30 || clock - tut.t > 9000)) tutGo('tap');
   else if (tut.step === 'nice' && clock - tut.t > 3500) tutGo('done');
 }
+['pointerdown', 'pointerup', 'pointermove', 'pointercancel'].forEach(t => $('coachOk').addEventListener(t, e => e.stopPropagation())); // never a drag, pinch or shot
+$('coachOk').addEventListener('click', e => { e.stopPropagation(); if (tut) tutGo('done'); }); // Got it: the lesson bubble goes away for this level
 const tutorial = () => !settings.tutDone && game && game.kind === 'find' && game.fi === 0;
 function startSeek(botSeeks) {
   mode = botSeeks ? 'botSeek' : 'seek'; audio();
   round.z = 1; round.zx = 0; round.zy = 0; round.misses = 0;
-  round.hints = 0; round.hintAt = clock + HINT_MS; round.compares = 0; round.cmpUntil = 0; round.cmpLeft = game.kind === 'find' ? COMPARE_USES[game.F.set] : 0;
+  round.hints = 0; round.freeHint = game.kind === 'find' && tutorial(); /* first level: one free hint, ready now */ round.hintAt = round.freeHint ? clock : clock + HINT_MS; round.compares = 0; round.cmpUntil = 0; round.cmpLeft = game.kind === 'find' ? COMPARE_USES[game.F.set] : 0;
   $('hintBtn').classList.toggle('hidden', game.kind !== 'find'); $('cmpBtn').classList.toggle('hidden', game.kind !== 'find');
   $('fsBtn').classList.toggle('hidden', !!botSeeks); setFull(false);
   $('seekHint').textContent = game.kind === 'find' ? HAZARDS[game.F.scene].name + ': ' + HAZARDS[game.F.scene].info : 'Look for faint edges and shadows. ' + (matchMedia('(pointer:fine)').matches ? 'Scroll to zoom, drag or use the arrow keys to look around.' : 'Pinch to zoom, drag to look around.');
@@ -1991,7 +1994,7 @@ function updateSeekUI() {
   walkTo(left / (round.seekMs || SEEK_MS) * 100);
   $('timer').classList.toggle('low', left <= 5000);
   if (game.kind === 'find') {
-    const w = Math.max(0, round.hintAt - clock); $('hintBtn').textContent = w > 0 ? 'Hint ' + Math.ceil(w / 1000) + ' s' : 'Hint −25% luck'; $('hintBtn').disabled = w > 0 || mode !== 'seek';
+    const w = Math.max(0, round.hintAt - clock); $('hintBtn').textContent = w > 0 ? 'Hint ' + Math.ceil(w / 1000) + ' s' : round.freeHint ? 'Free hint' : 'Hint −25% luck'; $('hintBtn').disabled = w > 0 || mode !== 'seek';
     const on = comparing(); $('cmpBtn').textContent = on ? 'Comparing' : 'Compare ' + round.cmpLeft + ' −15% luck'; $('cmpBtn').disabled = !on && (round.cmpLeft <= 0 || mode !== 'seek');
     $('cmpBtn').classList.toggle('on', on); $('cmpBadge').classList.toggle('hidden', !on);
   }
@@ -2009,7 +2012,8 @@ $('hintBtn').addEventListener('click', () => {
   const c = left[Math.floor(Math.random() * left.length)], d = dims(c), r = Math.max(d.w, d.h) * 2.2, a = Math.random() * Math.PI * 2;
   const x = c.x + d.w / 2 + Math.cos(a) * r * 0.4, y = c.y + d.h / 2 + Math.sin(a) * r * 0.4;
   fx.push({ type: 'hint', x, y, r, t: 0, life: 240 });
-  round.hints++; round.hintAt = clock + HINT_MS; sfx.start();
+  if (round.freeHint) round.freeHint = false; else round.hints++; // the free one costs no luck and no star
+  round.hintAt = clock + HINT_MS; sfx.start();
   const st = $('stage'), sc = view.base * (round.z || 1); round.zx = st.clientWidth / 2 - x * sc; round.zy = st.clientHeight / 2 - y * sc; applyZoom();
   updateSeekUI();
 });

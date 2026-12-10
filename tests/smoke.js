@@ -299,7 +299,11 @@ const FREE_SPOT = () => {
     const fbox2 = await page.locator('#cv').boundingBox();
     assert.ok(fbox2.x < fbox.x - 100, 'dragging scrolls the scene');
     assert.strictEqual(await page.evaluate(() => __blend.shots), 9, 'scrolling is not a shot');
-    assert.ok(await page.isDisabled('#hintBtn'), 'hint starts charging');
+    assert.ok(!(await page.isDisabled('#hintBtn')) && (await page.textContent('#hintBtn')) === 'Free hint', 'first level: a free hint, ready now');
+    assert.ok(await page.isVisible('#coachOk'), 'the coach has a Got it button');
+    await page.click('#coachOk');
+    assert.ok(!(await page.isVisible('#coach')) && !(await page.evaluate(() => __blend.coach())), 'Got it closes the coach');
+    assert.strictEqual(await page.evaluate(() => __blend.shots), 9, 'Got it is not a shot');
     assert.match(await page.textContent('#cmpBtn'), /luck/, 'Compare shows its luck price');
     // pinch zoom: two fingers apart zoom in around them, and lifting them is not a shot
     const pinchZoom = async (from, to) => page.evaluate(([from, to]) => {
@@ -331,7 +335,7 @@ const FREE_SPOT = () => {
       const mm = await page.locator('#minimap').boundingBox(), odd = c.rot % 2, w = (odd ? fsp[c.sp].h : fsp[c.sp].w) * c.s, h = (odd ? fsp[c.sp].w : fsp[c.sp].h) * c.s;
       await page.mouse.click(mm.x + (c.x + w / 2) / fim.w * mm.width, mm.y + mm.height / 2); await page.waitForTimeout(50);
       const b = await page.locator('#cv').boundingBox(), sc = b.width / fim.w;
-      assert.ok(b.x + (c.x + w / 2) * sc > 0 && b.x + (c.x + w / 2) * sc < 390, 'map strip brings the critter on screen');
+      assert.ok(b.x + (c.x + w / 2) * sc > 0 && b.x + (c.x + w / 2) * sc < 390, 'map strip brings the critter on screen ' + JSON.stringify([b.x, b.width, c.x, w, sc, await page.evaluate(() => [__blend.pan(), __blend.mode, __blend.coach()])]));
       await page.mouse.click(b.x + (c.x + w / 2) * sc, b.y + (c.y + h / 2) * sc); await page.waitForTimeout(80);
     }
     await page.waitForSelector('#nextBtn:visible', { timeout: 8000 });
