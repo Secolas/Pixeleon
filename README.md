@@ -16,7 +16,7 @@ Open `index.html` in any modern browser on a phone or a computer. It works offli
 
 - **Install:** served over https (e.g. https://pixeleon.vercel.app), the game is an installable web app: `manifest.webmanifest` (full screen, the chameleon icon in `icons/`, made by `tests/fixtures/make_icons.py`) and `sw.js`, an offline cache, so after one visit it starts with no network. Bump `VERSION` in `sw.js` when you ship, so old caches are dropped.
 - **Settings** (the gear on the title screen, a pop-up over it): Sound, Vibration, Reduce flashing (House power cuts fade in instead of blinking), the **sync code**, Reset progress (tap twice), the version, credits and a privacy summary linking to `privacy.html`.
-- **First level:** Backyard 1 teaches itself: a short intro, then a bubble with a pixel hand says to drag to look around, points at the Pixeleons to find, and cheers the first find. It goes away once you pass the level.
+- **First level:** Backyard 1 teaches itself: a short intro, then a bubble with a pixel hand says to drag to look around, points at the Pixeleons to find, and cheers the first find. Tap Got it to close it, and the first hint there is free. It goes away once you pass the level.
 - **Music and motion:** two chiptune loops made in code (a calm one for menus, a quicker one in play), with a Music switch in Settings (the Sound switch and the speaker button silence everything). The chameleon walks along the timer bar as it runs down, and breaks into a run when time is short. Caught Pixeleons bob in the collection, a find pops its card and a catch hops. Motion stops if your device asks for reduced motion.
 - **Sync code** (no login, no server): Settings shows your whole save as a short code like `PX-044G-P000-…`. Copy or share it, then paste it into Settings on your other phone or computer and tap **Load code**. Codes **merge**: each level keeps its best stars and both sides' catches are joined, so loading an older code never loses anything. Do the same the other way to bring both devices level. A checksum refuses mistyped codes, and O/0 and I/L mix-ups are forgiven.
 - **Back button** (Android or the browser): closes settings, leaves full screen, finishes painting, goes from a menu to home, and mid-game asks "Leave?" first. On the home screen, press back twice to exit.
@@ -72,9 +72,10 @@ All six scenes come from Google Gemini (`tests/fixtures/make_scenes_gemini.py`).
 - **Uncaught first:** a level hides the map's Pixeleons you haven't caught yet before any you have (the intro says how many are new).
 - **Every play is different:** each time you start a level the computer picks new hiding spots, so you cannot memorise them.
 - **Help costs luck:** Hint (recharges every 20 s, circles the area around one critter) costs 25% luck; Compare (hold to see the scene without the critters, up to 3 s; Easy 3 uses, Medium 2, Hard 1) costs 15%.
-- **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer and the count.
+- **Zoom:** pinch (or the mouse wheel) zooms up to 4x around your fingers, drag looks around, and the full-screen button shows only the scene, the timer (with the walking chameleon), the count and the Pixeleons to find.
 - **Phones, tablets and desktops:** the scene always fills the play area. The menus are built for every size: on wide screens the title screen puts the banner and the next level side by side with the four tiles in a row, the World map shows all 6 maps side by side, and the Party lobby puts the players in a row. With a keyboard: arrows (or WASD) look around, + and − zoom, 0 resets, Z toggles zoom, F full screen, H hint, hold C to compare.
 - **A miss** costs a life (the red heart and number at the top, which shakes and blinks on the last two) and shows a small X; there's no screen shake.
+- **Out of time or lives:** the map zooms out to show all of it, with every Pixeleon you missed boxed in red.
 - **Stars:** ★ for finding at least 60%, ★★ for finding them all, ★★★ for finding them all with no misses, hints or compares. Your best stars are kept.
 
 ## Levels (vs the bot)
