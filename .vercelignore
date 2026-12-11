@@ -1,0 +1,5 @@
+# not part of the game: kept off the live site (and so out of the Android app)
+tests/
+docs/
+CLAUDE.md
+README.md

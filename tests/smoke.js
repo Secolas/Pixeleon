@@ -491,6 +491,10 @@ const FREE_SPOT = () => {
     const man = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
     assert.ok(man.name === 'Pixeleon' && man.icons.some(i => i.purpose === 'maskable') && man.icons.every(i => fs.existsSync(path.join(root, i.src))), 'manifest names the app and its icons exist');
     assert.ok(['sw.js', 'privacy.html'].every(f => fs.existsSync(path.join(root, f))), 'offline worker and privacy page');
+    assert.ok(fs.existsSync(path.join(root, 'terms.html')), 'terms of service page');
+    assert.ok((man.related_applications || []).some(r => r.platform === 'play' && r.id === 'app.vercel.pixeleon.twa') && man.prefer_related_applications === false, 'manifest names the Play app');
+    { const files = JSON.parse(fs.readFileSync(path.join(root, 'sw.js'), 'utf8').match(/const FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+      assert.ok(files.filter(f => f !== './').every(f => fs.existsSync(path.join(root, f))), 'every file the offline cache lists exists'); }
     assert.ok(await page.isVisible('#setBtn') && !(await page.isVisible('#menuBtn')), 'home: settings gear, no menu button');
     await page.click('#setBtn'); await page.waitForSelector('#settings.on');
     assert.ok(!(await page.isVisible('#setBtn')) && !(await page.isVisible('#menuBtn')), 'settings: no gear or menu');
@@ -500,6 +504,7 @@ const FREE_SPOT = () => {
     await page.click('#vibSeg button[data-v=false]'); await page.click('#calmSeg button[data-v=true]'); await page.click('#sndSeg button[data-v=false]');
     assert.deepStrictEqual(await page.evaluate(() => { const s = __blend.settings; return [s.vibrate, s.calm, s.muted]; }), [false, true, true], 'toggles change the settings');
     assert.match(await page.getAttribute('#settings a[href="privacy.html"]', 'href'), /privacy/);
+    assert.strictEqual(await page.locator('#settings a[href="terms.html"]').count(), 1, 'settings links the terms');
     await page.goBack(); await page.waitForTimeout(100); // the real back button: the guard entry catches it
     assert.strictEqual(await page.evaluate(() => __blend.mode), 'setup', 'back closes settings');
     assert.ok(page.url().endsWith('index.html'), 'back stayed in the game');
@@ -582,7 +587,7 @@ const FREE_SPOT = () => {
     console.log('      find: first-level coach, music, wide scene scrolls (not a shot), map strip, 4 found = 3 stars, hint + compare (cost luck), pinch + wheel zoom, full screen, uncaught first, fixed layout, timeout = 0 stars, Easy 2 opens');
     console.log('      pixeleons: catch spin (one of the found, rarity weights, luck), 6 maps (beach opens, house/forest/farm/cave locked), daily, collection row + tab 3 of 36');
     console.log('      hazards: beach bleaches in the sun, house power cuts every 5 s, backyard leaf gusts, forest fog waves, farm dust storms, cave crystal glare');
-    console.log('      app: settings (sound, music, vibration, reduce flashing, reset), back button (settings, full screen, leave game, exit), manifest + icons + offline worker + privacy page');
+    console.log('      app: settings (sound, music, vibration, reduce flashing, reset), back button (settings, full screen, leave game, exit), manifest (+ Play link) + icons + offline worker (every cached file exists) + privacy and terms pages');
     console.log('      desktop: scene fills the stage, 6 maps in a row, keys pan, zoom and compare');
     console.log('      levels: L1 won with 3 stars -> cat unlocked; L2 lost ' + lost.players.map(p => p.score).join('-') + ' -> no unlock; progress kept after reload');
   } catch (e) {

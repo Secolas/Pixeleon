@@ -1,8 +1,8 @@
 // Pixeleon offline cache. The game is one file with everything inlined, so caching a handful of files makes it work offline.
 // Strategy: answer from the cache at once, and refresh the cache from the network in the background (stale-while-revalidate),
 // so an update shows up on the next launch. Bump VERSION to drop old caches.
-const VERSION = 'pixeleon-v2';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'privacy.html', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
+const VERSION = 'pixeleon-v3';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'privacy.html', 'terms.html', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
